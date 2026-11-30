@@ -18,7 +18,7 @@ import { getInitialValue, ResettableState } from "../message.js"
 import { MessageWriter, UpdateResult } from "./handler/messageWriter.js"
 import { Writer } from "./handler/writer.js"
 import { value, Value } from "./value.js"
-import { StateRef } from "./stateRef.js"
+import { StateReference, stateReference } from "./stateReference.js"
 import { Reconciler } from "./reconciler/reconciler.js"
 
 export interface ContainerInitializer<T, M> {
@@ -68,8 +68,8 @@ export class Container<T, M = T, E = any> implements ResettableState<T>, Writabl
       : new Writer(value, this.reconciler)
   }
 
-  at<S extends State<any>>(locator: (value: T) => S): StateRef<S> {
-    return new StateRef(this, locator)
+  at<S extends State<any>>(locator: (value: T) => S): StateReference<S> {
+    return stateReference(this, locator)
   }
 
   [clone](): Container<T, M, E> {

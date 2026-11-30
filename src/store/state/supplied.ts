@@ -11,7 +11,7 @@ import {
 import { Publisher } from "./handler/publisher.js"
 import { Reconciler } from "./reconciler/reconciler.js"
 import { getTokenOrigin } from "./tokenOrigin.js"
-import { StateRef } from "./stateRef.js"
+import { StateReference, stateReference } from "./stateReference.js"
 
 export interface SuppliedStateInitializer<T> {
   name?: string
@@ -45,8 +45,8 @@ export class SuppliedState<T, E = any> implements PublishableState<T> {
     return registry.getState(this)
   }
 
-  at<S extends State<any>>(locator: (value: T) => S): StateRef<S> {
-    return new StateRef(this, locator)
+  at<S extends State<any>>(locator: (value: T) => S): StateReference<S> {
+    return stateReference(this, locator)
   }
 
   toString() {

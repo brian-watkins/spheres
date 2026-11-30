@@ -10,6 +10,7 @@ import {
   Command,
   CommandActions,
   ContainerHooks,
+  StateTokenHandle,
   ReactiveEffect,
   createStore,
   useContainerHooks,
@@ -103,7 +104,10 @@ export class TestStore<T> {
     useCommand(this.store, command, { exec: handler })
   }
 
-  useContainerHooks<T, M>(token: Container<T, M>, hooks: ContainerHooks<T, M, any>) {
+  useContainerHooks<T, M>(
+    token: Container<T, M> | StateTokenHandle<Container<T, M>>,
+    hooks: ContainerHooks<T, M, any>,
+  ) {
     useContainerHooks(this.store, token, hooks)
   }
 

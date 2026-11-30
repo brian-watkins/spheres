@@ -1,24 +1,54 @@
-import { State } from "../tokenRegistry.js"
-import { getTokenOrigin, withTokenOrigin } from "./tokenOrigin.js"
+import {
+  StateMap,
+  StateMapToken,
+  createStateMap,
+  State,
+  tokenOrigin,
+  TokenOrigin,
+  TokenRegistry,
+} from "../tokenRegistry.js"
+import { StrongStateMap } from "./handler/strongStateMap.js"
+import { getTokenOrigin } from "./tokenOrigin.js"
+import { stateTokenHandle, StateTokenHandle } from "./stateReference.js"
 
-export interface Collection<Key, S extends State<any>> {
-  at(index: Key): S
+export interface CollectionInitializer<Key, S extends State<any>> {
+  generator: (id: Key) => S
+  name?: string
 }
 
 export function collection<Key, S extends State<any>>(
-  generator: (id: Key) => S,
+  initializer: CollectionInitializer<Key, S> | ((id: Key) => S),
 ): Collection<Key, S> {
-  const registry = new Map<Key, S>()
-  const origin = getTokenOrigin()
+  return typeof initializer === "function"
+    ? new Collection(undefined, initializer)
+    : new Collection(initializer.name, initializer.generator)
+}
 
-  return {
-    at: (index: Key) => {
-      let token = registry.get(index)
-      if (token === undefined) {
-        token = withTokenOrigin(origin, () => generator(index))
-        registry.set(index, token)
-      }
-      return token
-    },
+export class Collection<Key, S extends State<any>> {
+  private token: CollectionToken<Key, S>
+
+  constructor(name: string | undefined, generator: (id: Key) => S) {
+    this.token = new CollectionToken(name, generator)
+  }
+
+  at(key: Key): StateTokenHandle<S> {
+    return stateTokenHandle(this.token, key)
+  }
+}
+
+class CollectionToken<Key, S extends State<any>> implements StateMapToken<Key, S> {
+  [tokenOrigin]: TokenOrigin | undefined = getTokenOrigin()
+
+  constructor(
+    readonly name: string | undefined,
+    private generator: (id: Key) => S,
+  ) {}
+
+  [createStateMap](_: TokenRegistry): StateMap<Key, S> {
+    return new StrongStateMap<Key, S>(this.generator, this[tokenOrigin])
+  }
+
+  toString() {
+    return this.name ?? "collection"
   }
 }

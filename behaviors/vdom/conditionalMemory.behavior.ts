@@ -1,6 +1,6 @@
 import { behavior, effect, example, fact, step } from "best-behavior"
 import { defined, expect, is, resolvesTo } from "great-expectations"
-import { Container, container, derived, update } from "@store/index.js"
+import { collection, Container, container, derived, update } from "@store/index.js"
 import { renderContext } from "./helpers/renderContext.js"
 import { HTMLBuilder, HTMLView } from "@view/htmlElements.js"
 import { UseCase, UseItem } from "@view/index.js"
@@ -570,6 +570,86 @@ export default behavior("conditional view memory", [
       ],
     }),
 
+  example(renderContext<LocalCollectionContext>())
+    .description("collection is declared in a conditional view that is removed and shown again")
+    .script({
+      suppose: [
+        fact("there is state", (context) => {
+          context.setState({
+            show: container({ initialValue: true }),
+            latestTokenRef: undefined,
+            removedTokenRef: undefined,
+          })
+        }),
+        fact("there is a conditional view that declares a collection", (context) => {
+          function panel(root: HTMLBuilder) {
+            const counts = collection((key: string) => {
+              const token = container({ initialValue: 0, name: `count-${key}` })
+              context.state.latestTokenRef = new WeakRef(token)
+              return token
+            })
+
+            root.div((el) => {
+              el.children
+                .p((el) => {
+                  el.config.dataAttribute("count")
+                  el.children.textNode((get) => `Count: ${get(counts.at("a"))}`)
+                })
+                .button((el) => {
+                  el.config.on("click", () => update(counts.at("a"), (count) => count + 1))
+                  el.children.textNode("Increment")
+                })
+            })
+          }
+
+          context.mountView((root) => {
+            root.div((el) => {
+              el.children.subviewMatching((select) =>
+                select.withConditions().when((get) => get(context.state.show), panel),
+              )
+            })
+          })
+        }),
+      ],
+      perform: [
+        step("the collection item is written", async () => {
+          await selectElement("button").click()
+          await selectElement("button").click()
+        }),
+      ],
+      observe: [
+        effect("the view shows the written value", async () => {
+          await expect(selectElement("p[data-count]").text(), resolvesTo("Count: 2"))
+        }),
+      ],
+    })
+    .andThen({
+      perform: [
+        step("create a reference for the generated collection token", (context) => {
+          expect(context.state.latestTokenRef, is(defined()))
+          context.state.removedTokenRef = context.state.latestTokenRef
+        }),
+        step("hide the view", (context) => {
+          context.writeTo(context.state.show, false)
+        }),
+        step("show the view again", (context) => {
+          context.writeTo(context.state.show, true)
+        }),
+      ],
+      observe: [
+        effect("the collection starts empty again", async () => {
+          await expect(selectElement("p[data-count]").text(), resolvesTo("Count: 0"))
+        }),
+        effect(
+          "the collection token generated for the removed view is garbage collected",
+          async (context) => {
+            await requestGC()
+            expect(context.state.removedTokenRef!.deref(), is(undefined))
+          },
+        ),
+      ],
+    }),
+
   example(renderContext<ManyTokensContext>())
     .description("conditional view that reads many external tokens is removed")
     .script({
@@ -636,6 +716,12 @@ export default behavior("conditional view memory", [
       ],
     }),
 ])
+
+interface LocalCollectionContext {
+  show: Container<boolean>
+  latestTokenRef: WeakRef<Container<number>> | undefined
+  removedTokenRef: WeakRef<Container<number>> | undefined
+}
 
 interface ManyTokensContext {
   show: Container<boolean>

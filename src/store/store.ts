@@ -1,4 +1,9 @@
 import { Container } from "./state/container.js"
+import {
+  isStateTokenHandle,
+  resolveStateTokenHandle,
+  type StateTokenHandle,
+} from "./state/stateReference.js"
 import { dispatchMessage, StoreMessage } from "./message.js"
 import { error, meta, ok, pending } from "./state/meta.js"
 import { WeakMapTokenRegistry } from "./registry/weakMapTokenRegistry.js"
@@ -159,10 +164,11 @@ export function useHooks(store: Store, hooks: StoreHooks) {
 
 export function useContainerHooks<T, M, E>(
   store: Store,
-  container: Container<T, M, E>,
+  token: Container<T, M, E> | StateTokenHandle<Container<T, M, E>>,
   hooks: ContainerHooks<NoInfer<T>, NoInfer<M>, NoInfer<E>>,
 ) {
   const registry = getTokenRegistry(store)
+  const container = isStateTokenHandle(token) ? resolveStateTokenHandle(registry, token) : token
   const writable = registry.getState(container) as Writable<T, M>
   if (hooks.onWrite) {
     writable.onWrite((target) => (message, batch) => {

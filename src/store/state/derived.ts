@@ -13,7 +13,7 @@ import {
 } from "../tokenRegistry.js"
 import { DerivedStateReader } from "./handler/derivedReader.js"
 import { Reconciler } from "./reconciler/reconciler.js"
-import { StateRef } from "./stateRef.js"
+import { StateReference, stateReference } from "./stateReference.js"
 
 export interface DerivedStateInitializer<T> {
   query: (get: GetState) => T
@@ -50,8 +50,8 @@ export class DerivedState<T> implements StateToken<T> {
     return reader
   }
 
-  at<S extends State<any>>(locator: (value: T) => S): StateRef<S> {
-    return new StateRef(this, locator)
+  at<S extends State<any>>(locator: (value: T) => S): StateReference<S> {
+    return stateReference(this, locator)
   }
 
   toString() {

@@ -276,11 +276,29 @@ export abstract class Command<M> {
   }
 }
 
+export const createStateMap = Symbol("createStateMap")
+
+export interface StateMap<Key, S extends State<any>> {
+  get(key: Key): S
+}
+
+export interface StateMapToken<Key, S extends State<any>> {
+  readonly name: string | undefined
+  [tokenOrigin]: TokenOrigin | undefined
+  [createStateMap](registry: TokenRegistry): StateMap<Key, S>
+}
+
+// The keys a registry stores entries under: state tokens (mapped to their
+// handlers) and state map tokens (mapped to their state maps). They are always
+// different objects, so one map can hold both.
+export type Token = StateToken<unknown> | StateMapToken<unknown, any> | Command<unknown>
+
 export type StateHandler<S extends State<unknown>> = ReturnType<S[typeof getStateHandler]>
 
 export interface TokenRegistry {
   getState<S extends StateToken<unknown>>(token: S): StateHandler<S>
   setState<T>(state: StateToken<T>, publisher: StateReader<T>): void
+  getStateMap<Key, S extends State<any>>(token: StateMapToken<Key, S>): StateMap<Key, S>
   getCommand(token: Command<unknown>): CommandController<unknown>
   setCommand(token: Command<unknown>, controller: CommandController<unknown>): void
 }

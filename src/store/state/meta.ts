@@ -16,6 +16,7 @@ import {
 import type { Container } from "./container.js"
 import { Publisher } from "./handler/publisher.js"
 import type { SuppliedState } from "./supplied.js"
+import { isStateTokenHandle, mapStateToken, type StateTokenHandle } from "./stateReference.js"
 
 export interface PendingMessage<M> {
   type: "pending"
@@ -62,9 +63,27 @@ export function error<M, E>(reason: E, message?: M): ErrorMessage<M | undefined,
 const metaTokenRegistry = new WeakMap<State<any>, MetaState<any, any, any>>()
 
 export function meta<T, M, E>(state: Container<T, M, E>): MetaState<T, M, E>
+export function meta<T, M, E>(
+  state: StateTokenHandle<Container<T, M, E>>,
+): PublishableState<Meta<M, E>>
 export function meta<T, E>(state: SuppliedState<T, E>): MetaState<T, undefined, E>
+export function meta<T, E>(
+  state: StateTokenHandle<SuppliedState<T, E>>,
+): PublishableState<Meta<undefined, E>>
 export function meta<T, M, E>(state: Container<T, M, E> | SuppliedState<T, E>): MetaState<T, M, E>
-export function meta<T, M, E>(state: Container<T, M, E> | SuppliedState<T, E>): MetaState<T, M, E> {
+export function meta<T, M, E>(
+  state:
+    | Container<T, M, E>
+    | SuppliedState<T, E>
+    | StateTokenHandle<Container<T, M, E>>
+    | StateTokenHandle<SuppliedState<T, E>>,
+): PublishableState<Meta<M, E>> {
+  if (isStateTokenHandle(state)) {
+    return mapStateToken(state, (token: Container<T, M, E> | SuppliedState<T, E>) => meta(token), {
+      name: "meta",
+    })
+  }
+
   let metaToken = metaTokenRegistry.get(state)
   if (metaToken === undefined) {
     metaToken = new MetaState(state)

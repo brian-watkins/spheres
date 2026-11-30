@@ -22,15 +22,16 @@ export default behavior("Derived State with Id", [
     .script({
       suppose: [
         fact("there is a container and a collection of derivative state", (context) => {
-          const derivedStateCollection = collection((id: string) =>
-            derived({
-              name: `fun-${id}`,
-              query: (get) => {
-                context.tokens.data.callCount++
-                return get(context.tokens.dependencyContainer) + 20
-              },
-            }),
-          )
+          const derivedStateCollection = collection({
+            name: "my-derived-collection",
+            generator: (_: string) =>
+              derived({
+                query: (get) => {
+                  context.tokens.data.callCount++
+                  return get(context.tokens.dependencyContainer) + 20
+                },
+              }),
+          })
 
           context.setTokens({
             stateCollection: derivedStateCollection,
@@ -59,8 +60,11 @@ export default behavior("Derived State with Id", [
             expect(context.tokens.data.callCount, is(2))
           },
         ),
-        effect("the stringified token shows the name", (context) => {
-          expect(context.tokens.stateCollection.at("derived-1").toString(), is("fun-derived-1"))
+        effect("the stringified state reference shows the name", (context) => {
+          expect(
+            context.tokens.stateCollection.at("derived-1").toString(),
+            is("my-derived-collection[derived-1]"),
+          )
         }),
       ],
     }),

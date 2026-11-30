@@ -1,6 +1,9 @@
 import {
+  StateMap,
+  StateMapToken,
   Command,
   CommandController,
+  State,
   StateReader,
   StateHandler,
   TokenRegistry,
@@ -24,5 +27,9 @@ export class OverlayTokenRegistry implements TokenRegistry {
 
   setCommand(token: Command<any>, controller: CommandController<any>): void {
     return this.parentRegistry.setCommand(token, controller)
+  }
+
+  getStateMap<Key, S extends State<any>>(token: StateMapToken<Key, S>): StateMap<Key, S> {
+    return this.parentRegistry.getStateMap(token)
   }
 }

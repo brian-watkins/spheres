@@ -1,8 +1,11 @@
 import { OverlayTokenRegistry } from "../../store/registry/overlayTokenRegistry.js"
 import { clone, Container } from "../../store/state/container.js"
 import {
+  StateMap,
+  StateMapToken,
+  createStateMap,
   generateStateManager,
-  StateReader,
+  Token,
   StateHandler,
   TokenRegistry,
   StateToken,
@@ -28,7 +31,7 @@ export function createListItemOverlayRegistry(
 }
 
 export class ViewOverlayTokenRegistry extends OverlayTokenRegistry {
-  private registry: Map<StateToken<unknown>, StateReader<unknown>> = new Map()
+  private registry: Map<Token, any> = new Map()
 
   constructor(
     parentRegistry: TokenRegistry,
@@ -49,10 +52,23 @@ export class ViewOverlayTokenRegistry extends OverlayTokenRegistry {
         }
         this.registry.set(token, publisher)
       }
-      return publisher as StateHandler<S>
+      return publisher
     }
 
     return super.getState(token)
+  }
+
+  getStateMap<Key, S extends State<any>>(token: StateMapToken<Key, S>): StateMap<Key, S> {
+    if (token[tokenOrigin] !== this.origin) {
+      return super.getStateMap(token)
+    }
+
+    let stateMap: StateMap<Key, S> | undefined = this.registry.get(token)
+    if (stateMap === undefined) {
+      stateMap = token[createStateMap](this)
+      this.registry.set(token, stateMap)
+    }
+    return stateMap
   }
 }
 

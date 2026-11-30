@@ -2,10 +2,13 @@ import { OverlayTokenRegistry } from "../../../../store/registry/overlayTokenReg
 import { clone, Container } from "../../../../store/state/container.js"
 import { OverlayStateHandler } from "../../../../store/state/handler/overlayStateHandler.js"
 import {
+  StateMap,
+  StateMapToken,
+  createStateMap,
   generateStateManager,
   State,
   StateHandler,
-  StateReader,
+  Token,
   StateToken,
   TokenOrigin,
   TokenRegistry,
@@ -27,7 +30,7 @@ class ExternalStateHandler extends OverlayStateHandler {
 }
 
 export class ItemState extends OverlayTokenRegistry {
-  private itemRegistry: WeakMap<StateToken<unknown>, StateReader<unknown>> | undefined = undefined
+  private itemRegistry: WeakMap<Token, any> | undefined = undefined
   private externalStateHead: ExternalStateHandler | undefined = undefined
 
   static newInstance(
@@ -53,11 +56,25 @@ export class ItemState extends OverlayTokenRegistry {
     super(parentRegistry)
   }
 
-  getRegistry(): WeakMap<StateToken<unknown>, StateReader<unknown>> {
+  getRegistry(): WeakMap<Token, any> {
     if (this.itemRegistry === undefined) {
       this.itemRegistry = new WeakMap()
     }
     return this.itemRegistry
+  }
+
+  getStateMap<Key, S extends State<any>>(token: StateMapToken<Key, S>): StateMap<Key, S> {
+    if (token[tokenOrigin] !== this.origin) {
+      return super.getStateMap(token)
+    }
+
+    const registry = this.getRegistry()
+    let stateMap: StateMap<Key, S> | undefined = registry.get(token)
+    if (stateMap === undefined) {
+      stateMap = token[createStateMap](this)
+      registry.set(token, stateMap)
+    }
+    return stateMap
   }
 
   getState<S extends StateToken<unknown>>(token: S): StateHandler<S> {

@@ -1,18 +1,21 @@
 import { joinBatch } from "../message.js"
 import { Container } from "../state/container.js"
 import {
+  StateMap,
+  StateMapToken,
   Command,
   CommandController,
+  createStateMap,
   createController,
   createStateHandler,
+  State,
   StateReader,
   StateHandler,
   StateToken,
   StateBatch,
+  Token,
 } from "../tokenRegistry.js"
 import { RootTokenRegistry } from "./rootTokenRegistry.js"
-
-type Token = StateToken<unknown> | Command<unknown>
 
 export class WeakMapTokenRegistry implements RootTokenRegistry {
   protected registry: WeakMap<Token, any> = new WeakMap()
@@ -58,6 +61,15 @@ export class WeakMapTokenRegistry implements RootTokenRegistry {
 
   setCommand(token: Command<any>, controller: CommandController<any>): void {
     this.registry.set(token, controller)
+  }
+
+  getStateMap<Key, S extends State<any>>(token: StateMapToken<Key, S>): StateMap<Key, S> {
+    let handler = this.registry.get(token)
+    if (handler === undefined) {
+      handler = token[createStateMap](this)
+      this.registry.set(token, handler)
+    }
+    return handler
   }
 
   setState<T>(token: StateToken<T>, publisher: StateReader<T>): void {

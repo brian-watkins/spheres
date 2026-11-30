@@ -2,10 +2,14 @@ import { GetState } from "../../../store/index.js"
 // oxlint-disable-next-line import/no-cycle
 import { activate, DOMTemplate, render } from "../domTemplate.js"
 import {
+  StateMap,
+  StateMapToken,
+  createStateMap,
   generateStateManager,
+  State,
   StateEffect,
   StateListenerType,
-  StateReader,
+  Token,
   StateHandler,
   TokenRegistry,
   StateToken,
@@ -97,7 +101,7 @@ export class MatchViewEffect implements StateEffect {
 }
 
 class ConditionalViewOverlayRegistry extends OverlayTokenRegistry {
-  private registry: WeakMap<StateToken<unknown>, StateReader<unknown>> = new WeakMap()
+  private registry: WeakMap<Token, any> = new WeakMap()
   private overlayHandlers: Array<WeakRef<OverlayStateHandler>> = []
   private origin: TokenOrigin | undefined = undefined
 
@@ -138,5 +142,18 @@ class ConditionalViewOverlayRegistry extends OverlayTokenRegistry {
     }
     this.overlayHandlers = []
     this.registry = new WeakMap()
+  }
+
+  getStateMap<Key, S extends State<any>>(token: StateMapToken<Key, S>): StateMap<Key, S> {
+    if (this.origin === undefined || token[tokenOrigin] !== this.origin) {
+      return super.getStateMap(token)
+    }
+
+    let stateMap: StateMap<Key, S> | undefined = this.registry.get(token)
+    if (stateMap === undefined) {
+      stateMap = token[createStateMap](this)
+      this.registry.set(token, stateMap)
+    }
+    return stateMap
   }
 }

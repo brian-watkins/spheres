@@ -1,7 +1,7 @@
 import { behavior, effect, example, fact, step } from "best-behavior"
 import { renderContext } from "./helpers/renderContext"
 import { ListExamplesState } from "./helpers/listHelpers"
-import { Container, container, derived, State } from "@store/index"
+import { collection, Container, container, derived, State } from "@store/index"
 import { split } from "@store/util/split"
 import { HTMLView } from "@view/htmlElements"
 import { expect, is } from "great-expectations"
@@ -235,6 +235,82 @@ export default behavior("list memory", [
       ],
     }),
 
+  example(renderContext<LocalCollectionContext>())
+    .description("collection is declared in a list item view and the item is removed")
+    .script({
+      suppose: [
+        fact("there is a list", (context) => {
+          context.setState({
+            items: container({ initialValue: ["a", "b", "c"] }),
+            tokenRefs: new Map(),
+          })
+        }),
+        fact("there is a view with list items that declare a collection", (context) => {
+          function itemView(useItem: UseItem<string>): HTMLView {
+            const counts = collection((key: string) => {
+              const token = container({ initialValue: 0, name: `count-${key}` })
+              context.state.tokenRefs.set(key, new WeakRef(token))
+              return token
+            })
+
+            return (root) => {
+              root.p((el) => {
+                el.children.textNode(
+                  useItem((item, get) => `${item.data}: ${get(counts.at(item.data))}`),
+                )
+              })
+            }
+          }
+
+          context.mountView((root) => {
+            root.main((el) => {
+              el.children.subviews((get) => get(context.state.items), itemView)
+            })
+          })
+        }),
+      ],
+      observe: [
+        effect("the list is rendered", () => {
+          const elements: Array<HTMLElement> = Array.from(document.querySelectorAll("p"))
+          expect(
+            elements.map((el) => el.innerText),
+            is(["a: 0", "b: 0", "c: 0"]),
+          )
+        }),
+      ],
+    })
+    .andThen({
+      perform: [
+        step("remove the second item", (context) => {
+          context.writeTo(context.state.items, ["a", "c"])
+        }),
+      ],
+      observe: [
+        effect("the list view updates", () => {
+          const elements: Array<HTMLElement> = Array.from(document.querySelectorAll("p"))
+          expect(
+            elements.map((el) => el.innerText),
+            is(["a: 0", "c: 0"]),
+          )
+        }),
+        effect(
+          "the collection token generated for the removed item is garbage collected",
+          async (context) => {
+            await requestGC()
+            expect(context.state.tokenRefs.get("b")?.deref(), is(undefined))
+          },
+        ),
+        effect(
+          "the collection tokens for the remaining items are not collected",
+          async (context) => {
+            await requestGC()
+            expect(context.state.tokenRefs.get("a")?.deref() !== undefined, is(true))
+            expect(context.state.tokenRefs.get("c")?.deref() !== undefined, is(true))
+          },
+        ),
+      ],
+    }),
+
   example(renderContext<ListExamplesState>())
     .description("external token is referenced in a list item token")
     .script({
@@ -407,6 +483,11 @@ export default behavior("list memory", [
       ],
     }),
 ])
+
+interface LocalCollectionContext {
+  items: Container<Array<string>>
+  tokenRefs: Map<string, WeakRef<Container<number>>>
+}
 
 interface MemoryTask {
   id: string

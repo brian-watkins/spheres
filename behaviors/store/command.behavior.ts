@@ -370,7 +370,9 @@ export default behavior("command", [
         fact("there is a command", (context) => {
           const myCommand = command<string>()
           const task = new TestTask<string>()
-          const suppliedCollection = collection(() => supplied({ initialValue: "initial" }))
+          const suppliedCollection = collection<string, SuppliedState<string>>({
+            generator: () => supplied({ initialValue: "initial" }),
+          })
           context.setTokens({
             collection: suppliedCollection,
             command: myCommand,

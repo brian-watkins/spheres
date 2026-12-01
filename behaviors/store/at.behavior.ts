@@ -1,6 +1,7 @@
 import { behavior, effect, example, fact, step } from "best-behavior"
 import { testStoreContext } from "./helpers/testStore.js"
 import {
+  collection,
   Command,
   command,
   container,
@@ -17,6 +18,7 @@ import {
 } from "@store/index.js"
 import { arrayWith, expect, is } from "great-expectations"
 import { okMessage, pendingMessage } from "./helpers/metaMatchers.js"
+import { Collection } from "@store/state/collection.js"
 
 interface Person {
   name: Container<string>
@@ -323,7 +325,66 @@ export default behavior("at", [
         }),
       ],
     }),
+  example(testStoreContext<CollectionContext>())
+    .description("container nested inside state from a collection")
+    .script({
+      suppose: [
+        fact("there is a collection of containers whose values contain a container", (context) => {
+          context.setTokens({
+            people: collection((id: string) =>
+              container({
+                initialValue: {
+                  name: container({ initialValue: `${id} name` }),
+                },
+              }),
+            ),
+            otherName: container({ initialValue: "carol" }),
+          })
+        }),
+        fact("there is a subscriber to the inner container via at", (context) => {
+          context.subscribeTo(
+            context.tokens.people.at("person-1").at((person) => person.name),
+            "name-sub",
+          )
+        }),
+      ],
+      perform: [
+        step("the inner container is written to via at", (context) => {
+          context.writeTo(
+            context.tokens.people.at("person-1").at((person) => person.name),
+            "alice",
+          )
+        }),
+      ],
+      observe: [
+        effect("the subscriber gets the update", (context) => {
+          expect(context.valuesForSubscriber("name-sub"), is(["person-1 name", "alice"]))
+        }),
+      ],
+    })
+    .andThen({
+      perform: [
+        step(
+          "the container in the collection is updated to contain a different container",
+          (context) => {
+            context.writeTo(context.tokens.people.at("person-1"), {
+              name: context.tokens.otherName,
+            })
+          },
+        ),
+      ],
+      observe: [
+        effect("the subscriber gets the value of the new inner container", (context) => {
+          expect(context.valuesForSubscriber("name-sub"), is(["person-1 name", "alice", "carol"]))
+        }),
+      ],
+    }),
 ])
+
+interface CollectionContext {
+  people: Collection<string, Container<Person>>
+  otherName: Container<string>
+}
 
 interface DerivedContext {
   useOther: Container<boolean>

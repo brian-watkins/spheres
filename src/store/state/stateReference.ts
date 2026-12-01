@@ -13,10 +13,12 @@ import {
 
 export type StateValue<S> = S extends State<infer V> ? V : never
 
-export type Referenced<S> = Pick<
+export type StateReference<S> = Pick<
   S,
   Extract<keyof S, typeof getStateHandler | typeof getInitialValue>
->
+> & {
+  at<R extends State<any>>(locator: (value: StateValue<S>) => R): StateReference<R>
+}
 
 export abstract class AbstractStateReference<S extends State<any>> implements State<StateValue<S>> {
   abstract target(registry: TokenRegistry): S
@@ -29,11 +31,15 @@ export abstract class AbstractStateReference<S extends State<any>> implements St
     const token = this.target(registry) as unknown as ResettableState<StateValue<S>>
     return token[getInitialValue](registry, batch)
   }
+
+  at<R extends State<any>>(locator: (value: StateValue<S>) => R): StateReference<R> {
+    return stateReference(this, locator)
+  }
 }
 
 const handleSource = Symbol("handleSource")
 
-export type StateTokenHandle<S> = Referenced<S> & { readonly [handleSource]: S }
+export type StateTokenHandle<S> = StateReference<S> & { readonly [handleSource]: S }
 
 class StateMapHandle<Key, S extends State<any>> extends AbstractStateReference<S> {
   constructor(
@@ -67,7 +73,7 @@ export function resolveStateTokenHandle<S extends State<any>>(
   registry: TokenRegistry,
   state: StateTokenHandle<S>,
 ): S {
-  return (state as unknown as StateMapHandle<unknown, S>).target(registry)
+  return (state as unknown as AbstractStateReference<S>).target(registry)
 }
 
 class MappedStateTokenHandle<
@@ -107,10 +113,6 @@ export function mapStateToken<S extends State<any>, R extends State<any>>(
   ) as unknown as StateTokenHandle<R>
 }
 
-export type StateReference<S> = Referenced<S> & {
-  at<R extends State<any>>(locator: (value: StateValue<S>) => R): StateReference<R>
-}
-
 class StateTokenReference<S extends State<any>> extends AbstractStateReference<S> {
   constructor(
     private parent: State<any>,
@@ -125,10 +127,6 @@ class StateTokenReference<S extends State<any>> extends AbstractStateReference<S
 
   [resolveState](get: GetState): S {
     return this.locator(get(this.parent))
-  }
-
-  at<R extends State<any>>(locator: (value: StateValue<S>) => R): StateReference<R> {
-    return stateReference(this, locator)
   }
 
   toString() {

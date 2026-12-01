@@ -153,6 +153,35 @@ get(person.at((p) => meta(p.name)))
 get(people.token("person-1").at((p) => p.name))
 ```
 
+### split
+
+```ts
+function split<T>(list: State<Array<T>>, key: (item: T) => string): State<Array<State<T>>>
+```
+
+Turns a token holding an array into a token holding an array of per-item tokens, one for each key.
+The outer array only publishes when keys are added, removed, or reordered; an item that changes
+publishes only through its own token. Keys must be unique.
+
+Use it with `subviews` so that changing one item updates that row without the list rebuilding any
+rows. Each item view receives a `State<T>` and reads it with `get`:
+
+```ts
+const taskStates = split(tasks, (task) => task.id)
+
+el.children.subviews((get) => get(taskStates), taskView)
+
+function taskView(useItem: UseItem<State<Task>>): HTMLView {
+  return (root) => {
+    root.li((el) => {
+      el.children.textNode(useItem((item, get) => get(item.data).label))
+    })
+  }
+}
+```
+
+The item tokens are derived, so they are read-only. Write changes to the original list token.
+
 ## Reconcilers
 
 `container`, `derived`, and `supplied` all accept an optional `reconciler`, which decides how much
@@ -374,3 +403,4 @@ useEffect(store, {
 | Dispatch many messages as one update                          | `batch`                                  |
 | Stop a rebuilt-but-equivalent `derived` value from publishing | `reconciler` (see `reconcilers.md`)      |
 | Keep `subviews` from rebuilding rows that did not change      | `reconcileArray({ key })`                |
+| Update one row of a list without re-rendering the others      | `split`                                  |

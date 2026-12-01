@@ -1035,7 +1035,7 @@ function listOfSwitchExample(
             return (root) => {
               root.subviewMatching((select) =>
                 select.withConditions().when(
-                  stateful((item, get) => get(context.state.toggle.at(item.data))),
+                  stateful((item, get) => get(context.state.toggle.token(item.data))),
                   (root) => {
                     root.div((el) => {
                       el.children.h4((el) => {
@@ -1100,7 +1100,7 @@ function listOfSwitchWithDerivedStateExample(
           (context) => {
             function itemView(stateful: UseItem<string>): HTMLView {
               const reverseItemToggle = derived({
-                query: stateful(({ index }, get) => !get(context.state.toggle.at(`${index}`))),
+                query: stateful(({ index }, get) => !get(context.state.toggle.token(`${index}`))),
               })
 
               return (root) => {
@@ -1139,7 +1139,7 @@ function listOfSwitchWithDerivedStateExample(
     .andThen({
       perform: [
         step("the derived state is updated for an item", (context) => {
-          context.store.dispatch(write(context.state.toggle.at("0"), false))
+          context.store.dispatch(write(context.state.toggle.token("0"), false))
         }),
       ],
       observe: [

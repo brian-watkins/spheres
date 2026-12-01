@@ -353,7 +353,7 @@ function nestedListData(
   context: RenderApp<NestedListSelectorState>,
   id: string,
 ): Array<string> {
-  return get(context.state.nestedData.at(id))
+  return get(context.state.nestedData.token(id))
 }
 
 function nestedListSelectorExample(

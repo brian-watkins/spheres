@@ -256,7 +256,7 @@ export default behavior("list memory", [
             return (root) => {
               root.p((el) => {
                 el.children.textNode(
-                  useItem((item, get) => `${item.data}: ${get(counts.at(item.data))}`),
+                  useItem((item, get) => `${item.data}: ${get(counts.token(item.data))}`),
                 )
               })
             }

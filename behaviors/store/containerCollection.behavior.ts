@@ -52,7 +52,7 @@ export default behavior("container collection", [
         ),
         effect("the debug name is equal to the id", (context) => {
           expect(
-            context.tokens.collection.at("container-1").toString(),
+            context.tokens.collection.token("container-1").toString(),
             is("Fun-Collection[container-1]"),
           )
         }),
@@ -61,7 +61,7 @@ export default behavior("container collection", [
     .andThen({
       perform: [
         step("reset the first reference", (context) => {
-          context.store.dispatch(reset(context.tokens.collection.at("container-1")))
+          context.store.dispatch(reset(context.tokens.collection.token("container-1")))
         }),
       ],
       observe: [
@@ -160,7 +160,7 @@ export default behavior("container collection", [
       perform: [
         step("update the value of a collection item", (context) => {
           context.store.dispatch(
-            update(context.tokens.collection.at(1), (curr) => `Size: ${curr.words.length}`),
+            update(context.tokens.collection.token(1), (curr) => `Size: ${curr.words.length}`),
           )
         }),
       ],
@@ -196,11 +196,11 @@ export default behavior("container collection", [
         fact(
           "there is a subscriber to the meta container for the container with the same id",
           (context) => {
-            context.subscribeTo(meta(context.tokens.collection.at("container-1")), "meta-sub-1")
+            context.subscribeTo(meta(context.tokens.collection.token("container-1")), "meta-sub-1")
           },
         ),
         fact("there are container hooks defined for the container", (context) => {
-          context.useContainerHooks(context.tokens.collection.at("container-1"), {
+          context.useContainerHooks(context.tokens.collection.token("container-1"), {
             async onWrite(message, actions) {
               actions.error("Oops!", message)
             },
@@ -209,7 +209,7 @@ export default behavior("container collection", [
       ],
       perform: [
         step("an error is thrown in the reducer", (context) => {
-          context.writeTo(context.tokens.collection.at("container-1"), "BLOWUP")
+          context.writeTo(context.tokens.collection.token("container-1"), "BLOWUP")
         }),
       ],
       observe: [

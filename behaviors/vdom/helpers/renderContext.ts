@@ -55,7 +55,7 @@ export class RenderApp<T> {
     key: K,
     value: M,
   ) {
-    this.store.dispatch(write(collection.at(key), value))
+    this.store.dispatch(write(collection.token(key), value))
   }
 
   useDomCommand<M>(command: Command<M>, handler: (message: M, actions: DomCommandActions) => void) {

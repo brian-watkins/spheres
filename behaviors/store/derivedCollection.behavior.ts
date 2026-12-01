@@ -40,8 +40,8 @@ export default behavior("Derived State with Id", [
           })
         }),
         fact("a subscriber subscribes to derived state with id", (context) => {
-          context.subscribeTo(context.tokens.stateCollection.at("derived-1"), "derived-sub-1")
-          context.subscribeTo(context.tokens.stateCollection.at("derived-1"), "derived-sub-2")
+          context.subscribeTo(context.tokens.stateCollection.token("derived-1"), "derived-sub-1")
+          context.subscribeTo(context.tokens.stateCollection.token("derived-1"), "derived-sub-2")
         }),
       ],
       perform: [
@@ -62,7 +62,7 @@ export default behavior("Derived State with Id", [
         ),
         effect("the stringified state reference shows the name", (context) => {
           expect(
-            context.tokens.stateCollection.at("derived-1").toString(),
+            context.tokens.stateCollection.token("derived-1").toString(),
             is("my-derived-collection[derived-1]"),
           )
         }),

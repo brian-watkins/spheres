@@ -25,14 +25,14 @@ export function collection<Key, S extends State<any>>(
 }
 
 export class Collection<Key, S extends State<any>> {
-  private token: CollectionToken<Key, S>
+  private collectionToken: CollectionToken<Key, S>
 
   constructor(name: string | undefined, generator: (id: Key) => S) {
-    this.token = new CollectionToken(name, generator)
+    this.collectionToken = new CollectionToken(name, generator)
   }
 
-  at(key: Key): StateTokenHandle<S> {
-    return stateTokenHandle(this.token, key)
+  token(key: Key): StateTokenHandle<S> {
+    return stateTokenHandle(this.collectionToken, key)
   }
 }
 

@@ -84,7 +84,7 @@ export default behavior("token origin", [
         fact("list items request their cell through derived state", (context) => {
           function itemView(useItem: UseItem<string>): HTMLView {
             const label = derived({
-              query: useItem((item, get) => get(get(context.state.cells.at(item.data)).count)),
+              query: useItem((item, get) => get(get(context.state.cells.token(item.data)).count)),
             })
 
             return (root) => {
@@ -103,7 +103,9 @@ export default behavior("token origin", [
       ],
       perform: [
         step("the nested container is written from the root store", (context) => {
-          context.store.dispatch(use((get) => write(get(context.state.cells.at("two")).count, 5)))
+          context.store.dispatch(
+            use((get) => write(get(context.state.cells.token("two")).count, 5)),
+          )
         }),
       ],
       observe: [

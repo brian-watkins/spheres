@@ -1,4 +1,11 @@
-import { Container, DerivedState, collection, container, derived } from "spheres/store"
+import {
+  Container,
+  DerivedState,
+  StateTokenHandle,
+  collection,
+  container,
+  derived,
+} from "spheres/store"
 import { CellError, ParseFailure, UnableToCalculate, cellDefinition } from "./formula"
 import { Result } from "./result"
 
@@ -7,7 +14,7 @@ export interface CellDetails {
   editable: Container<boolean>
 }
 
-export type CellContainer = Container<CellDetails, string>
+export type CellContainer = StateTokenHandle<Container<CellDetails, string>>
 
 const cellCollection = collection(() =>
   container({
@@ -48,5 +55,5 @@ const cellCollection = collection(() =>
 )
 
 export function cellContainer(id: string): CellContainer {
-  return cellCollection.at(id)
+  return cellCollection.token(id)
 }

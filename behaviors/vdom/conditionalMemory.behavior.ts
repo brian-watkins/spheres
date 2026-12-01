@@ -593,10 +593,10 @@ export default behavior("conditional view memory", [
               el.children
                 .p((el) => {
                   el.config.dataAttribute("count")
-                  el.children.textNode((get) => `Count: ${get(counts.at("a"))}`)
+                  el.children.textNode((get) => `Count: ${get(counts.token("a"))}`)
                 })
                 .button((el) => {
-                  el.config.on("click", () => update(counts.at("a"), (count) => count + 1))
+                  el.config.on("click", () => update(counts.token("a"), (count) => count + 1))
                   el.children.textNode("Increment")
                 })
             })

@@ -94,6 +94,25 @@ supplies another. Set `M`/`E` generics to type the meta state.
 
 `meta(supplied)` accesses the supplied state's `Meta` token.
 
+### collection
+
+```ts
+interface CollectionInitializer<Key, S extends State<any>> {
+  name?: string
+  generator: (id: Key) => S
+}
+function collection<Key, S extends State<any>>(
+  init: CollectionInitializer<Key, S> | ((id: Key) => S),
+): Collection<Key, S>
+
+// on Collection
+token(key: Key): StateTokenHandle<S>
+```
+
+A keyed family of tokens. `token(key)` returns a `StateTokenHandle` for the token at that key; the
+generator creates the token the first time a key is used in a store. A handle can be read,
+subscribed to, written to, reset, and passed to `meta` like the token it stands for.
+
 ### Meta state
 
 ```ts
@@ -119,18 +138,19 @@ status of the underlying token.
 ### Nested state (`at`)
 
 ```ts
-// on Container, SuppliedState, DerivedState, and StateRef
-at<S extends State<any>>(locator: (value: T) => S): StateRef<S>
+// on Container, SuppliedState, DerivedState, StateReference, and StateTokenHandle
+at<S extends State<any>>(locator: (value: T) => S): StateReference<S>
 ```
 
-When a token's value contains other tokens, `at` returns a `StateRef` to the nested token. A
-`StateRef` can be read, subscribed to, written to, and reset like the token it locates. It follows
-the outer token: if the outer value changes to hold a different nested token, the `StateRef`
-switches to that token. Calls chain, and the locator may return a meta token.
+When a token's value contains other tokens, `at` returns a `StateReference` to the nested token. A
+`StateReference` can be read, subscribed to, written to, and reset like the token it locates. It
+follows the outer token: if the outer value changes to hold a different nested token, the
+`StateReference` switches to that token. Calls chain, and the locator may return a meta token.
 
 ```ts
 get(team.at((t) => t.leader).at((l) => l.name))
 get(person.at((p) => meta(p.name)))
+get(people.token("person-1").at((p) => p.name))
 ```
 
 ## Reconcilers

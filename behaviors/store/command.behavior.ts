@@ -379,16 +379,19 @@ export default behavior("command", [
             task,
           })
           context.useCommand(myCommand, async (message, actions) => {
-            actions.supply(meta(suppliedCollection.at("fun-stuff")), pending())
+            actions.supply(meta(suppliedCollection.token("fun-stuff")), pending())
             await task.waitForIt()
-            actions.supply(suppliedCollection.at("fun-stuff"), `From command: ${message}`)
+            actions.supply(suppliedCollection.token("fun-stuff"), `From command: ${message}`)
           })
         }),
         fact("there is a subscriber to the supplied state", (context) => {
-          context.subscribeTo(context.tokens.collection.at("fun-stuff"), "supplied-sub")
+          context.subscribeTo(context.tokens.collection.token("fun-stuff"), "supplied-sub")
         }),
         fact("there is a subscriber to the meta state", (context) => {
-          context.subscribeTo(meta(context.tokens.collection.at("fun-stuff")), "meta-supplied-sub")
+          context.subscribeTo(
+            meta(context.tokens.collection.token("fun-stuff")),
+            "meta-supplied-sub",
+          )
         }),
       ],
       perform: [

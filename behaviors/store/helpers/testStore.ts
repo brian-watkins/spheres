@@ -88,8 +88,12 @@ export class TestStore<T> {
     initListener(getTokenRegistry(this.store), effect)
   }
 
-  subscribeToCollection<K, S extends State<any>>(token: Collection<K, S>, id: K, name: string) {
-    this.registerEffect(name, (get) => get(token.at(id)))
+  subscribeToCollection<K, S extends State<any>>(
+    collection: Collection<K, S>,
+    id: K,
+    name: string,
+  ) {
+    this.registerEffect(name, (get) => get(collection.token(id)))
   }
 
   subscribeTo<S>(token: State<S>, name: string) {
@@ -111,8 +115,12 @@ export class TestStore<T> {
     useContainerHooks(this.store, token, hooks)
   }
 
-  writeToCollection<K, M, S extends Container<any>>(token: Collection<K, S>, id: K, message: M) {
-    this.writeTo(token.at(id), message)
+  writeToCollection<K, M, S extends Container<any>>(
+    collection: Collection<K, S>,
+    id: K,
+    message: M,
+  ) {
+    this.writeTo(collection.token(id), message)
   }
 
   writeTo<S, M>(token: WritableState<S, M>, value: M) {

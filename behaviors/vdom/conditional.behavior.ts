@@ -895,7 +895,7 @@ function nestedSiblingSelectViewExample(
                       .class(
                         stateful(
                           (item, get) =>
-                            `counter-style-${name}-${item.index}-${get(counters.at(`${name}-${item.index}`))}`,
+                            `counter-style-${name}-${item.index}-${get(counters.token(`${name}-${item.index}`))}`,
                         ),
                       )
                       .dataAttribute(
@@ -905,7 +905,7 @@ function nestedSiblingSelectViewExample(
                     el.children.textNode(
                       stateful(
                         (item, get) =>
-                          `${name} total: ${get(counters.at(`${name}-${item.index}`))}`,
+                          `${name} total: ${get(counters.token(`${name}-${item.index}`))}`,
                       ),
                     )
                   })
@@ -918,7 +918,7 @@ function nestedSiblingSelectViewExample(
                       .on("click", () =>
                         use(
                           stateful((item) =>
-                            update(counters.at(`${name}-${item.index}`), (val) => val + 1),
+                            update(counters.token(`${name}-${item.index}`), (val) => val + 1),
                           ),
                         ),
                       )
@@ -1070,12 +1070,12 @@ function siblingSelectViewExample(
                 el.children
                   .p((el) => {
                     el.config.dataAttribute("counter-text", name)
-                    el.children.textNode((get) => `${name} total: ${get(counters.at(name))}`)
+                    el.children.textNode((get) => `${name} total: ${get(counters.token(name))}`)
                   })
                   .button((el) => {
                     el.config
                       .dataAttribute("counter-button", name)
-                      .on("click", () => update(counters.at(name), (val) => val + 1))
+                      .on("click", () => update(counters.token(name), (val) => val + 1))
                     el.children.textNode("Click me!")
                   })
               })
@@ -1250,13 +1250,13 @@ function conditionalListWithEvents(
                     el.children.textNode(
                       stateful(
                         (item, get) =>
-                          `You clicked the ${item.data} ${get(counters.at(item.data))} times!`,
+                          `You clicked the ${item.data} ${get(counters.token(item.data))} times!`,
                       ),
                     )
                   })
                   .button((el) => {
                     el.config.on("click", () =>
-                      use(stateful((item) => update(counters.at(item.data), (val) => val + 1))),
+                      use(stateful((item) => update(counters.token(item.data), (val) => val + 1))),
                     )
                     el.children.textNode(stateful((item) => `Click the ${item.data}`))
                   })
@@ -1323,13 +1323,13 @@ function multipleConditionalListsWithEvents(
                     el.children.textNode(
                       stateful(
                         (item, get) =>
-                          `You clicked the ${item.data} ${get(counters.at(item.data))} times!`,
+                          `You clicked the ${item.data} ${get(counters.token(item.data))} times!`,
                       ),
                     )
                   })
                   .button((el) => {
                     el.config.on("click", () =>
-                      use(stateful((item) => update(counters.at(item.data), (val) => val + 1))),
+                      use(stateful((item) => update(counters.token(item.data), (val) => val + 1))),
                     )
                     el.children.textNode(stateful((item) => `Click the ${item.data}`))
                   })
@@ -1539,7 +1539,7 @@ function nestedSelectorExample(
 }
 
 function itemToggle(get: GetState, context: RenderApp<ToggleableViewContext>, id: string): boolean {
-  return get(context.state.toggles.at(id))
+  return get(context.state.toggles.token(id))
 }
 
 interface NestedSelectViewContext {

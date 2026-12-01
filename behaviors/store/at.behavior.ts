@@ -343,7 +343,7 @@ export default behavior("at", [
         }),
         fact("there is a subscriber to the inner container via at", (context) => {
           context.subscribeTo(
-            context.tokens.people.at("person-1").at((person) => person.name),
+            context.tokens.people.token("person-1").at((person) => person.name),
             "name-sub",
           )
         }),
@@ -351,7 +351,7 @@ export default behavior("at", [
       perform: [
         step("the inner container is written to via at", (context) => {
           context.writeTo(
-            context.tokens.people.at("person-1").at((person) => person.name),
+            context.tokens.people.token("person-1").at((person) => person.name),
             "alice",
           )
         }),
@@ -367,7 +367,7 @@ export default behavior("at", [
         step(
           "the container in the collection is updated to contain a different container",
           (context) => {
-            context.writeTo(context.tokens.people.at("person-1"), {
+            context.writeTo(context.tokens.people.token("person-1"), {
               name: context.tokens.otherName,
             })
           },

@@ -1,11 +1,10 @@
 import { PublishableState, Store, WritableState, write, meta } from "../store/index.js"
 import {
   SerializedState,
-  SerializedStateType,
+  handleSerializedState,
   isSerializedCell,
   serializedStateKey,
-  serializedStateType,
-  serializedStateValue,
+  serializedCellValue,
   StateManifest,
 } from "../store/serialize.js"
 import { Cell } from "../store/state/cell.js"
@@ -144,21 +143,19 @@ function deserializeState(
   const token = stateManifest[serializedStateKey(state)]
   if (token === undefined) return
 
-  const value = serializedStateValue(state)
-
-  switch (serializedStateType(state)) {
-    case SerializedStateType.Value:
+  handleSerializedState(state, {
+    value: (value) => {
       actions.supply(token as PublishableState<any>, activateValue(value))
-      break
-    case SerializedStateType.Meta:
-      if (value.type !== "ok") {
-        actions.supply(meta(token), value)
+    },
+    meta: (metaState) => {
+      if (metaState.type !== "ok") {
+        actions.supply(meta(token), metaState)
       }
-      break
-    case SerializedStateType.Message:
-      store.dispatch(write(token as WritableState<any>, value))
-      break
-  }
+    },
+    message: (message) => {
+      store.dispatch(write(token as WritableState<any>, message))
+    },
+  })
 }
 
 function activateValue(value: any): any {
@@ -168,7 +165,7 @@ function activateValue(value: any): any {
 
   if (value !== null && typeof value === "object") {
     if (isSerializedCell(value)) {
-      return new Cell(activateValue(serializedStateValue(value)))
+      return new Cell(activateValue(serializedCellValue(value)))
     }
 
     const revived: Record<string, any> = {}

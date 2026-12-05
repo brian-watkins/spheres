@@ -73,14 +73,33 @@ export function isSerializedCell(value: any): value is SerializedCell {
   return value._spheres_state === SerializedStateType.Cell
 }
 
-export function serializedStateType(state: SerializedState): SerializedStateType {
-  return state.k
-}
-
 export function serializedStateKey(state: SerializedState): string {
   return state.t
 }
 
-export function serializedStateValue<S extends SerializedState | SerializedCell>(state: S): S["v"] {
-  return state.v
+export function serializedCellValue(cell: SerializedCell): any {
+  return cell.v
+}
+
+export interface SerializedStateHandlers {
+  value(value: any): void
+  meta(meta: Meta<any, any>): void
+  message(message: any): void
+}
+
+export function handleSerializedState(
+  state: SerializedState,
+  handlers: SerializedStateHandlers,
+): void {
+  switch (state.k) {
+    case SerializedStateType.Value:
+      handlers.value(state.v)
+      break
+    case SerializedStateType.Meta:
+      handlers.meta(state.v)
+      break
+    case SerializedStateType.Message:
+      handlers.message(state.v)
+      break
+  }
 }

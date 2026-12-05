@@ -1,11 +1,10 @@
 import { getTokenOrigin } from "./tokenOrigin.js"
 import {
   createStateHandler,
+  GetState,
   getStateHandler,
-  isStateful,
   runQuery,
   State,
-  Stateful,
   StateBatch,
   StatePublisher,
   StateWriter,
@@ -15,27 +14,30 @@ import {
   WritableState,
 } from "../tokenRegistry.js"
 import { getInitialValue, ResettableState } from "../message.js"
-import { MessageWriter, UpdateResult } from "./handler/messageWriter.js"
+import { MessageWriter, UpdateFunction } from "./handler/messageWriter.js"
 import { Writer } from "./handler/writer.js"
-import { value, Value } from "./value.js"
+import { StateWithCells, stateWithCells } from "./cell.js"
 import { StateReference, stateReference } from "./stateReference.js"
 import { Reconciler } from "./reconciler/reconciler.js"
 
+export type InitialValueFunction<T> = (this: StateWithCells, get: GetState) => T
+
 export interface ContainerInitializer<T, M> {
-  initialValue: T | Stateful<T>
-  update?: (message: M, current: T) => UpdateResult<T>
+  initialValue: T | InitialValueFunction<T>
+  update?: UpdateFunction<T, M>
   reconciler?: Reconciler<T>
   name?: string
 }
 
-export type ValueGenerator = <S>(value: S) => Value<S>
-
 export function container<T, M = T, E = any>(
-  initializer: ContainerInitializer<T, M> | ((value: ValueGenerator) => ContainerInitializer<T, M>),
+  initializer: ContainerInitializer<T, M>,
 ): Container<T, M, E> {
-  const config = typeof initializer === "function" ? initializer(value) : initializer
-
-  return new Container<T, M, E>(config.name, config.initialValue, config.update, config.reconciler)
+  return new Container<T, M, E>(
+    initializer.name,
+    initializer.initialValue,
+    initializer.update,
+    initializer.reconciler,
+  )
 }
 
 export const clone = Symbol("clone-container")
@@ -45,15 +47,16 @@ export class Container<T, M = T, E = any> implements ResettableState<T>, Writabl
 
   constructor(
     readonly name: string | undefined,
-    private initialValue: T | Stateful<T>,
-    private update: ((message: M, current: T) => UpdateResult<T>) | undefined,
+    private initialValue: T | InitialValueFunction<T>,
+    private update: UpdateFunction<T, M> | undefined,
     private reconciler: Reconciler<T> | undefined,
   ) {}
 
   [getInitialValue](registry: TokenRegistry, batch?: StateBatch): T {
-    return isStateful(this.initialValue)
-      ? runQuery(registry, this.initialValue, batch)
-      : this.initialValue
+    const initialValue = this.initialValue
+    return isInitialValueFunction(initialValue)
+      ? runQuery(registry, (get) => initialValue.call(stateWithCells, get), batch)
+      : initialValue
   }
 
   [getStateHandler](registry: TokenRegistry): StateWriter<T, M> {
@@ -81,4 +84,10 @@ export class Container<T, M = T, E = any> implements ResettableState<T>, Writabl
   toString() {
     return this.name ?? "Container"
   }
+}
+
+function isInitialValueFunction<T>(
+  value: T | InitialValueFunction<T>,
+): value is InitialValueFunction<T> {
+  return typeof value === "function"
 }

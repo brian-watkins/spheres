@@ -8,8 +8,7 @@ import {
   Stateful,
   update,
   use,
-  Value,
-  valueAt,
+  Cell,
   write,
 } from "@store/index.js"
 import { HTMLView, UseItem } from "@view/index"
@@ -49,7 +48,7 @@ interface ListItem {
 }
 
 interface ListValueContext {
-  items: Container<Array<Value<ListItem>>>
+  items: Container<Array<Cell<ListItem>>>
   labels: Container<Array<string>>
 }
 
@@ -259,18 +258,20 @@ export default behavior("list effects", [
       suppose: [
         fact("there is state wrapped in values", (context) => {
           context.setState({
-            items: container((value) => ({
-              initialValue: [
-                value({ id: "1", name: "Awesome" }),
-                value({ id: "2", name: "Fun" }),
-                value({ id: "3", name: "Cool" }),
-              ],
-            })),
+            items: container({
+              initialValue() {
+                return [
+                  this.cell({ id: "1", name: "Awesome" }),
+                  this.cell({ id: "2", name: "Fun" }),
+                  this.cell({ id: "3", name: "Cool" }),
+                ]
+              },
+            }),
             labels: container({ initialValue: ["one", "two", "three"] }),
           })
         }),
         fact("a list is displayed with the data", (context) => {
-          function itemView(stateful: UseItem<Value<ListItem>>): HTMLView {
+          function itemView(stateful: UseItem<Cell<ListItem>>): HTMLView {
             return (root) => {
               root.li((el) => {
                 el.children.textNode(stateful((item, get) => get(item.data).name))
@@ -320,11 +321,11 @@ export default behavior("list effects", [
       perform: [
         step("update the values directly", (context) => {
           context.writeTo(
-            valueAt(context.state.items, ($) => $[0]),
+            context.state.items.at(($) => $[0]),
             { id: "1", name: "Super!" },
           )
           context.writeTo(
-            valueAt(context.state.items, ($) => $[1]),
+            context.state.items.at(($) => $[1]),
             { id: "2", name: "Amazing!" },
           )
         }),

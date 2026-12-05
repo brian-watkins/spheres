@@ -45,38 +45,51 @@ interface UpdateResult<T> {
   value: T
   message?: StoreMessage<any>
 }
+interface StateWithCells {
+  cell<S>(initial: S): Cell<S>
+}
 interface ContainerInitializer<T, M> {
   name?: string
-  initialValue: T | Stateful<T>
-  update?: (message: M, current: T) => UpdateResult<T>
+  initialValue: T | ((this: StateWithCells, get: GetState) => T)
+  update?: (this: StateWithCells, message: M, current: T) => UpdateResult<T>
   reconciler?: Reconciler<T>
 }
-type ValueGenerator = <S>(value: S) => Value<S>
-function container<T, M = T, E = any>(
-  init: ContainerInitializer<T, M> | ((value: ValueGenerator) => ContainerInitializer<T, M>),
-): Container<T, M, E>
+function container<T, M = T, E = any>(init: ContainerInitializer<T, M>): Container<T, M, E>
 ```
 
 Program input. Value changes via messages dispatched to the store. Without `update`, messages _are_
 the new values (type `M` = type `T`). With `update`, you define how incoming messages of type `M`
 transform the current value.
 
-The initializer can also be a function that receives a `value` generator and returns a
-`ContainerInitializer`. Use this form to wrap individual fields of the container's state in
-`Value<S>` so they can be addressed and written to independently via `valueAt`.
+`initialValue` may be a function. It is run (with `get` for reading other tokens) each time the
+container is initialized or reset, so the initial value is created fresh for every store.
 
 `meta(container)` accesses the container's `Meta` token.
 
-### Value
+### Cell
 
 ```ts
-function value<T>(initial: T): Value<T>
-function valueAt<T, S>(state: State<T>, locator: (val: T) => Value<S>): WritableState<S>
+const people = container<Array<Cell<string>>, string>({
+  initialValue() {
+    return [this.cell("Cool Dude")]
+  },
+  update(name, current) {
+    return { value: [...current, this.cell(name)] }
+  },
+})
+
+people.at(($) => $[0]) // a writable reference to the first cell
 ```
 
-A `Value<T>` is a writable cell embedded inside a container's state. Combined with `valueAt`, it
-lets you target a single field of a composite container value as if it were its own writable token —
-useful for forms, lists of records, and other cases where parts of a container update independently.
+A `Cell<T>` is an independently subscribable, writable part of a container's value. Cells can only
+be created with `this.cell(...)` inside a container's `initialValue` or `update` function — so these
+must be written as regular functions or methods, not arrow functions. Use `container.at(locator)` to
+target a cell as if it were its own writable token; writing to a cell notifies only that cell's
+subscribers, not the container's. Useful for forms, lists of records, and other cases where parts of
+a container update independently.
+
+When `update` returns a new value, reuse existing cells from `current` rather than creating new ones
+for the same data, so subscribers to those cells stay connected.
 
 ### supplied
 

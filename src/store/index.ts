@@ -22,12 +22,7 @@ export {
   type PublishableState,
   type State,
 } from "./tokenRegistry.js"
-export {
-  type ContainerInitializer,
-  type Container,
-  type ValueGenerator,
-  container,
-} from "./state/container.js"
+export { type ContainerInitializer, type Container, container } from "./state/container.js"
 export { type UpdateResult } from "./state/handler/messageWriter.js"
 export { type CommandInitializer, command, exec } from "./command.js"
 export { type CommandManager, type CommandActions } from "./command/managedCommandController.js"
@@ -59,7 +54,7 @@ export {
 } from "./state/meta.js"
 export { type SuppliedState, type SuppliedStateInitializer, supplied } from "./state/supplied.js"
 export { type Collection, collection } from "./state/collection.js"
-export { type Value, valueAt } from "./state/value.js"
+export { type Cell, type StateWithCells } from "./state/cell.js"
 export { type StateReference, type StateTokenHandle } from "./state/stateReference.js"
 export { type StateManifest, type SerializableState } from "./serialize.js"
 export { split } from "./util/split.js"

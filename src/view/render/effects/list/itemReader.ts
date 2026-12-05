@@ -1,9 +1,9 @@
-import { Value } from "../../../../store/state/value.js"
+import { Cell } from "../../../../store/state/cell.js"
 import { GetState, StateReader } from "../../../../store/tokenRegistry.js"
 import { ListItem } from "../../viewRenderer.js"
 
 export class ListItemReader<T> implements ListItem<T>, StateReader<ListItem<T>> {
-  indexPublisher: Value<number> | undefined
+  indexPublisher: Cell<number> | undefined
   public getState: GetState | undefined
 
   constructor(
@@ -13,7 +13,7 @@ export class ListItemReader<T> implements ListItem<T>, StateReader<ListItem<T>> 
 
   get index(): number {
     if (this.indexPublisher === undefined) {
-      this.indexPublisher = new Value(this._index)
+      this.indexPublisher = new Cell(this._index)
     }
     return this.getState!(this.indexPublisher)
   }

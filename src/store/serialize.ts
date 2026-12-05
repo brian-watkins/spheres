@@ -7,9 +7,10 @@ export type SerializableState = Container<any> | SuppliedState<any>
 export type StateManifest = Record<string, SerializableState>
 
 export enum SerializedStateType {
-  Value,
-  Meta,
-  Message,
+  Value = "$value",
+  Meta = "$meta",
+  Message = "$message",
+  Cell = "$cell",
 }
 
 export interface SerializedValue {
@@ -54,4 +55,32 @@ export function serializedMeta(key: string, value: any): SerializedMeta {
     t: key,
     v: value,
   }
+}
+
+export interface SerializedCell {
+  _spheres_state: SerializedStateType.Cell
+  v: any
+}
+
+export function serializedCell(value: any): SerializedCell {
+  return {
+    _spheres_state: SerializedStateType.Cell,
+    v: value,
+  }
+}
+
+export function isSerializedCell(value: any): value is SerializedCell {
+  return value._spheres_state === SerializedStateType.Cell
+}
+
+export function serializedStateType(state: SerializedState): SerializedStateType {
+  return state.k
+}
+
+export function serializedStateKey(state: SerializedState): string {
+  return state.t
+}
+
+export function serializedStateValue<S extends SerializedState | SerializedCell>(state: S): S["v"] {
+  return state.v
 }

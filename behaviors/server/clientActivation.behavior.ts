@@ -244,6 +244,43 @@ export default behavior("client activation of server rendered views", [
     }),
 
   example(ssrTestAppContext())
+    .description("app with a container that holds cells")
+    .script({
+      suppose: [
+        fact("the app is loaded in the browser", async (context) => {
+          context.server.setSSRApp({
+            template: "../fixtures/ssrApp/islandWithCells/template.html",
+            view: "./behaviors/server/fixtures/ssrApp/islandWithCells/server.ts",
+          })
+          await context.browser.loadApp()
+        }),
+      ],
+      observe: [
+        effect("the cell values from the server are displayed", async (context) => {
+          await expect(
+            context.browser.display.selectAll("[data-counter]").map((el) => el.text()),
+            resolvesTo(["apples: 2", "pears: 0"]),
+          )
+        }),
+      ],
+    })
+    .andThen({
+      perform: [
+        step("a cell is updated on the client", async (context) => {
+          await context.browser.display.select("[data-increment='apples']").click()
+        }),
+      ],
+      observe: [
+        effect("the view for that cell is updated", async (context) => {
+          await expect(
+            context.browser.display.selectAll("[data-counter]").map((el) => el.text()),
+            resolvesTo(["apples: 3", "pears: 0"]),
+          )
+        }),
+      ],
+    }),
+
+  example(ssrTestAppContext())
     .description("app with view fragments nested under the island")
     .script({
       suppose: [

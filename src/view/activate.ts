@@ -1,5 +1,14 @@
 import { PublishableState, Store, WritableState, write, meta } from "../store/index.js"
-import { SerializedState, SerializedStateType, StateManifest } from "../store/serialize.js"
+import {
+  SerializedState,
+  SerializedStateType,
+  isSerializedCell,
+  serializedStateKey,
+  serializedStateType,
+  serializedStateValue,
+  StateManifest,
+} from "../store/serialize.js"
+import { Cell } from "../store/state/cell.js"
 import { createStore, getTokenRegistry, StoreInitializerActions } from "../store/store.js"
 import { HTMLBuilder, HTMLView } from "./htmlElements.js"
 import { HTMLElementSupport } from "./htmlElementSupport.js"
@@ -132,21 +141,42 @@ function deserializeState(
   actions: StoreInitializerActions,
   state: SerializedState,
 ) {
-  const token = stateManifest[state.t]
+  const token = stateManifest[serializedStateKey(state)]
   if (token === undefined) return
 
-  switch (state.k) {
+  const value = serializedStateValue(state)
+
+  switch (serializedStateType(state)) {
     case SerializedStateType.Value:
-      actions.supply(token as PublishableState<any>, state.v)
+      actions.supply(token as PublishableState<any>, activateValue(value))
       break
     case SerializedStateType.Meta:
-      const metaState = state.v
-      if (metaState.type !== "ok") {
-        actions.supply(meta(token), metaState)
+      if (value.type !== "ok") {
+        actions.supply(meta(token), value)
       }
       break
     case SerializedStateType.Message:
-      store.dispatch(write(token as WritableState<any>, state.v))
+      store.dispatch(write(token as WritableState<any>, value))
       break
   }
+}
+
+function activateValue(value: any): any {
+  if (Array.isArray(value)) {
+    return value.map(activateValue)
+  }
+
+  if (value !== null && typeof value === "object") {
+    if (isSerializedCell(value)) {
+      return new Cell(activateValue(serializedStateValue(value)))
+    }
+
+    const revived: Record<string, any> = {}
+    for (const key in value) {
+      revived[key] = activateValue(value[key])
+    }
+    return revived
+  }
+
+  return value
 }

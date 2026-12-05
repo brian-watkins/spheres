@@ -58,6 +58,7 @@
     "monocart-coverage-reports": "^2.12.3",
     "oxfmt": "^0.70.0",
     "oxlint": "^1.85.0",
+    "oxlint-plugin-complexity": "^4.2.0",
     "playwright": "^1.62.1",
     "svg-element-attributes": "^2.1.0",
     "svg-tag-names": "^3.0.1",

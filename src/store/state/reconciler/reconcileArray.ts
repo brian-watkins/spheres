@@ -1,4 +1,5 @@
 import { Reconciler, useCurrent } from "./reconciler.js"
+import { ReuseTracker } from "./reuseTracker.js"
 
 export type ItemKey = string | number
 
@@ -8,46 +9,38 @@ export interface ReconcileArrayOptions<T> {
 }
 
 export function reconcileArray<T>(options: ReconcileArrayOptions<T> = {}): Reconciler<Array<T>> {
+  return (current, next) => reconcileItems(options, current, next)
+}
+
+function reconcileItems<T>(
+  options: ReconcileArrayOptions<T>,
+  current: Array<T>,
+  next: Array<T>,
+): Array<T> {
   const { key, itemReconciler } = options
-  const reconcileItem = itemReconciler ?? useCurrent
 
-  return (current, next) => {
-    if (isPositionallyIdentical(current, next)) {
-      return current
-    }
-
-    if (key === undefined && itemReconciler === undefined) {
-      return next
-    }
-
-    const selectCurrent = key === undefined ? selectByPosition(current) : selectByKey(key, current)
-
-    let unchanged = current.length === next.length
-    let nothingReused = true
-    const elements: Array<T> = new Array(next.length)
-
-    for (let i = 0; i < next.length; i++) {
-      const nextItem = next[i]
-
-      const currentItem = selectCurrent(nextItem, i)
-
-      const element = currentItem === undefined ? nextItem : reconcileItem(currentItem, nextItem)
-
-      elements[i] = element
-
-      if (unchanged && !Object.is(element, current[i])) {
-        unchanged = false
-      }
-      if (nothingReused && !Object.is(element, nextItem)) {
-        nothingReused = false
-      }
-    }
-
-    if (unchanged) return current
-    if (nothingReused) return next
-
-    return elements
+  if (isPositionallyIdentical(current, next)) {
+    return current
   }
+
+  if (key === undefined && itemReconciler === undefined) {
+    return next
+  }
+
+  const reconcileItem = itemReconciler ?? useCurrent
+  const selectCurrent = key === undefined ? selectByPosition(current) : selectByKey(key, current)
+  const tracker = new ReuseTracker(current.length === next.length)
+  const elements: Array<T> = new Array(next.length)
+
+  for (let i = 0; i < next.length; i++) {
+    const nextItem = next[i]
+    const currentItem = selectCurrent(nextItem, i)
+    const element = currentItem === undefined ? nextItem : reconcileItem(currentItem, nextItem)
+    elements[i] = element
+    tracker.record(element, current[i], nextItem)
+  }
+
+  return tracker.select(current, next, elements)
 }
 
 function isPositionallyIdentical<T>(current: Array<T>, next: Array<T>): boolean {

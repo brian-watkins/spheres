@@ -70,46 +70,49 @@ export function getTransformedResource(
 
 export function getExtraResources(
   viteContext: ViteContext,
-  resourceType: "script" | "stylesheet",
   src: string,
 ): Array<TransformedResource> {
-  const fetched: Set<string> = new Set()
+  const chunk = findManifestChunk(viteContext, src)
+  if (chunk === undefined) return []
 
-  function findResources(
-    type: "script" | "stylesheet" | "extra-script",
-    src: string,
-    options: { extraOnly: boolean } = { extraOnly: false },
-  ): Array<TransformedResource> {
-    const chunk = findManifestChunk(viteContext, src)
+  return dependenciesOf(viteContext, chunk, new Set())
+}
 
-    if (chunk === undefined) {
-      return []
+function dependenciesOf(
+  viteContext: ViteContext,
+  chunk: SSRManifestChunk,
+  fetched: Set<string>,
+): Array<TransformedResource> {
+  fetched.add(chunk.manifestKey)
+
+  const resources: Array<TransformedResource> = []
+
+  for (const script of [...(chunk.imports ?? []), ...(chunk.dynamicImports ?? [])]) {
+    // check here rather than up front since fetching a sibling may fetch this script
+    if (!fetched.has(script)) {
+      resources.push(...extraScript(viteContext, script, fetched))
     }
-
-    fetched.add(chunk.manifestKey)
-
-    let linkData: Array<TransformedResource> = options.extraOnly
-      ? []
-      : [{ type, src: `${viteContext.base}${chunk.file}` }]
-
-    for (const script of chunk.imports ?? []) {
-      if (fetched.has(script)) continue
-      linkData = linkData.concat(findResources("extra-script", script))
-    }
-
-    for (const script of chunk.dynamicImports ?? []) {
-      if (fetched.has(script)) continue
-      linkData = linkData.concat(findResources("extra-script", script))
-    }
-
-    for (const stylesheetSrc of chunk.css ?? []) {
-      linkData.push({ type: "stylesheet", src: `${viteContext.base}${stylesheetSrc}` })
-    }
-
-    return linkData
   }
 
-  return findResources(resourceType, src, { extraOnly: true })
+  for (const stylesheetSrc of chunk.css ?? []) {
+    resources.push({ type: "stylesheet", src: `${viteContext.base}${stylesheetSrc}` })
+  }
+
+  return resources
+}
+
+function extraScript(
+  viteContext: ViteContext,
+  src: string,
+  fetched: Set<string>,
+): Array<TransformedResource> {
+  const chunk = findManifestChunk(viteContext, src)
+  if (chunk === undefined) return []
+
+  return [
+    { type: "extra-script", src: `${viteContext.base}${chunk.file}` },
+    ...dependenciesOf(viteContext, chunk, fetched),
+  ]
 }
 
 function findManifestChunk(viteContext: ViteContext, path: string): SSRManifestChunk | undefined {

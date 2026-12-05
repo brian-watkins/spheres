@@ -60,122 +60,119 @@ export class ListPatch {
     let index = 0
     let someItemRemainsInPlace = false
     while (item !== undefined) {
-      if (index >= data.length) {
-        // ran out of new data so delete; cache because may have moved earlier
-        this.setItem(item)
-        this.addUpdate({
-          type: ListUpdateType.Delete,
-          item,
-        })
-        item.patchResult = PatchResult.Delete
-        item = item.next
-        continue
+      switch (nextAction(item, data, index)) {
+        case ScanAction.Keep:
+          someItemRemainsInPlace = true
+          if (item.index !== index) {
+            item.updateIndex(index)
+          }
+          item = item.next
+          index = index + 1
+          break
+        case ScanAction.Insert:
+          this.addInsert(item, data[index], index)
+          index = index + 1
+          break
+        case ScanAction.Delete:
+          this.addDelete(item)
+          item = item.next
+          break
+        case ScanAction.Change:
+          this.addChange(item, data, index)
+          item = item.next
+          index = index + 1
+          break
       }
-
-      if (item.key === data[index]) {
-        // there is a match so update index if necessary and go to the next
-        someItemRemainsInPlace = true
-        if (item.index !== index) {
-          item.updateIndex(index)
-        }
-
-        item = item.next
-        index = index + 1
-        continue
-      }
-
-      if (item.key === data[index + 1]) {
-        // insert an item and then go to next data so we get back on track
-        this.addUpdate({
-          type: ListUpdateType.Insert,
-          data: data[index],
-          before: item,
-          index,
-        })
-
-        index = index + 1
-        continue
-      }
-
-      if (data[index] === item.next?.key) {
-        // delete an item so cache and skip to next item
-        // but keep data the same so we get back on track
-        item.patchResult = PatchResult.Delete
-        this.setItem(item)
-        this.addUpdate({
-          type: ListUpdateType.Delete,
-          item,
-        })
-
-        if (item.next !== undefined) {
-          // Cache next in case anything needs to be inserted
-          // before this item that is deleted
-          this.setItem(item.next)
-        }
-
-        item = item.next
-        continue
-      }
-
-      // by default, change the item in this slot
-      // and cache the current in case it is moved
-      this.addUpdate({
-        type: ListUpdateType.Change,
-        item,
-        data: data[index],
-        index,
-      })
-
-      this.setItem(item)
-      item.patchResult = PatchResult.Replace
-
-      if (item.next !== undefined && item.next.key === data[index + 1]) {
-        this.setItem(item.next)
-      }
-
-      item = item.next
-      index = index + 1
     }
 
     this.index = index
     this.someItemRemainsInPlace = someItemRemainsInPlace
   }
 
+  private addInsert(before: VirtualItem, data: any, index: number) {
+    this.addUpdate({
+      type: ListUpdateType.Insert,
+      data,
+      before,
+      index,
+    })
+  }
+
+  private addDelete(item: VirtualItem) {
+    item.patchResult = PatchResult.Delete
+    this.setItem(item)
+    this.addUpdate({
+      type: ListUpdateType.Delete,
+      item,
+    })
+
+    if (item.next !== undefined) {
+      this.setItem(item.next)
+    }
+  }
+
+  private addChange(item: VirtualItem, data: ReadonlyArray<any>, index: number) {
+    this.addUpdate({
+      type: ListUpdateType.Change,
+      item,
+      data: data[index],
+      index,
+    })
+
+    this.setItem(item)
+    item.patchResult = PatchResult.Replace
+
+    if (item.next !== undefined && item.next.key === data[index + 1]) {
+      this.setItem(item.next)
+    }
+  }
+
   scanForItemsToRemove(data: ReadonlyArray<any>): Array<VirtualItem> {
     for (let x = this.index; x < data.length; x++) {
-      const item = this.getItem(data[x])
-      if (item !== undefined) {
-        this.someItemMoves = true
-        item.patchResult = PatchResult.Survive
-      }
+      this.surviveIfCached(data[x])
     }
 
     const itemsToRemove: Array<VirtualItem> = []
     for (const update of this.updates) {
       switch (update.type) {
-        case ListUpdateType.Change: {
-          const item = this.getItem(update.data)
-          if (item !== undefined) {
-            this.someItemMoves = true
-            item.patchResult = PatchResult.Survive
-          }
+        case ListUpdateType.Change:
+        case ListUpdateType.Insert:
+          this.surviveIfCached(update.data)
           break
-        }
-        case ListUpdateType.Insert: {
-          const item = this.getItem(update.data)
-          if (item !== undefined) {
-            this.someItemMoves = true
-            item.patchResult = PatchResult.Survive
-          }
-          break
-        }
-        case ListUpdateType.Delete: {
+        case ListUpdateType.Delete:
           itemsToRemove.push(update.item)
           break
-        }
       }
     }
 
     return itemsToRemove
   }
+
+  private surviveIfCached(key: any) {
+    const item = this.getItem(key)
+    if (item !== undefined) {
+      this.someItemMoves = true
+      item.patchResult = PatchResult.Survive
+    }
+  }
+}
+
+enum ScanAction {
+  Keep,
+  Insert,
+  Delete,
+  Change,
+}
+
+function nextAction(item: VirtualItem, data: ReadonlyArray<any>, index: number): ScanAction {
+  // ran out of new data, so delete
+  if (index >= data.length) return ScanAction.Delete
+  // there is a match, so keep it in place
+  if (item.key === data[index]) return ScanAction.Keep
+  // the next data matches this item, so insert before it to get back on track
+  if (item.key === data[index + 1]) return ScanAction.Insert
+  // the next item matches this data, so delete this one to get back on track
+  if (data[index] === item.next?.key) return ScanAction.Delete
+  // by default, change the item in this slot
+  return ScanAction.Change
 }

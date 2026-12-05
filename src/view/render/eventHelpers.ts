@@ -17,34 +17,29 @@ export function wrapEvent(event: Event): WrappedEvent {
 
   return new Proxy(event, {
     get(target, property) {
-      if (property === "setCurrentTarget") {
-        return (target: EventTarget) => {
-          currentTarget = target
-        }
+      switch (property) {
+        case "setCurrentTarget":
+          return (target: EventTarget) => {
+            currentTarget = target
+          }
+        case "propagationStopped":
+          return hasStoppedPropagation
+        case "stopPropagation":
+          return () => {
+            hasStoppedPropagation = true
+            target.stopPropagation()
+          }
+        case "currentTarget":
+          return currentTarget
+        case "stopImmediatePropagation":
+          return () => {
+            hasStoppedPropagation = true
+            target.stopImmediatePropagation()
+          }
+        default:
+          const value = Reflect.get(target, property)
+          return typeof value === "function" ? value.bind(target) : value
       }
-      if (property === "propagationStopped") {
-        return hasStoppedPropagation
-      }
-      if (property === "stopPropagation") {
-        return () => {
-          hasStoppedPropagation = true
-          target.stopPropagation()
-        }
-      }
-      if (property === "currentTarget") {
-        return currentTarget
-      }
-      if (property === "stopImmediatePropagation") {
-        return () => {
-          hasStoppedPropagation = true
-          target.stopImmediatePropagation()
-        }
-      }
-      const value = Reflect.get(target, property)
-      if (typeof value === "function") {
-        return value.bind(target)
-      }
-      return value
     },
   }) as WrappedEvent
 }

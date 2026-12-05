@@ -1,6 +1,6 @@
 import { behavior, effect, example, fact, step } from "best-behavior"
 import { RenderApp, renderContext } from "./helpers/renderContext"
-import { batch, container, Container, derived, State, use, write } from "@store/index"
+import { batch, container, Container, derived, GetState, State, use, write } from "@store/index"
 import { HTMLView } from "@view/htmlElements"
 import { selectElement, selectElements } from "./helpers/displayElement"
 import { expect, resolvesTo } from "great-expectations"
@@ -433,6 +433,18 @@ function discriminatedUnionSwitchViewExample(
     })
 }
 
+function selectNextItem(get: GetState) {
+  const state = get(pageState)
+  if (state.type !== "list") return batch([])
+
+  const listState = get(state.data)
+  if (listState.type !== "list-with-items") return batch([])
+
+  const i = listState.items.findIndex((item) => item === listState.selected)
+  const next = listState.items[(i + 1) % listState.items.length]
+  return write(state.data, { ...listState, selected: next })
+}
+
 function discriminatedUnionReuseViewExample(
   name: string,
   renderer: (context: RenderApp<Container<PageState>>, view: HTMLView) => void,
@@ -453,23 +465,7 @@ function discriminatedUnionReuseViewExample(
             root.main((el) => {
               el.children
                 .button((el) => {
-                  el.config.on("click", () => {
-                    return use((get) => {
-                      const state = get(pageState)
-                      if (state.type === "list") {
-                        const listState = get(state.data)
-                        if (listState.type === "list-with-items") {
-                          const i = listState.items.findIndex((item) => item === listState.selected)
-                          const next = listState.items[(i + 1) % listState.items.length]
-                          return write(state.data, { ...listState, selected: next })
-                        } else {
-                          return batch([])
-                        }
-                      } else {
-                        return batch([])
-                      }
-                    })
-                  })
+                  el.config.on("click", () => use(selectNextItem))
                   el.children.textNode("Select Next")
                 })
                 .subviewMatching((selector) => {

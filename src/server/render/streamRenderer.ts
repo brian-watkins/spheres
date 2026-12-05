@@ -38,32 +38,36 @@ export function buildStreamRenderer(
 
   return (store) => {
     const initialHTML = htmlRenderer(store)
+    const registry = getTokenRegistry(store)
 
     return new ReadableStream({
       start(controller) {
         controller.enqueue(initialHTML)
 
         if (options.stateManifest) {
-          const stateStream = new SpheresStateStream(controller)
-          for (const key in options.stateManifest) {
-            streamUpdates(store, key, options.stateManifest![key], stateStream)
-          }
+          streamState(store, options.stateManifest, controller)
         }
 
-        const waitUntilAll: Array<Promise<void>> = [store.initialized]
+        const zoneStreams = options.zones
+          ? options.zones.map((zone) => zone.useStream(registry, controller))
+          : []
 
-        // stream zone
-        for (const zone of options.zones ?? []) {
-          const streamComplete = zone.useStream(getTokenRegistry(store), controller)
-          waitUntilAll.push(streamComplete)
-        }
-
-        // wait for all the stores associated with all the zones to be initialized
-        Promise.all(waitUntilAll).then(() => {
+        Promise.all([store.initialized, ...zoneStreams]).then(() => {
           controller.close()
         })
       },
     })
+  }
+}
+
+function streamState(
+  store: Store,
+  manifest: StateManifest,
+  controller: ReadableStreamDefaultController,
+) {
+  const stateStream = new SpheresStateStream(controller)
+  for (const key in manifest) {
+    streamUpdates(store, key, manifest[key], stateStream)
   }
 }
 

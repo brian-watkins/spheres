@@ -14,13 +14,9 @@ export default function (root: HTMLBuilder) {
           const form = evt.target as HTMLFormElement
           const list = form.elements.namedItem("number-of-things") as RadioNodeList
 
-          let checkedNumbers = []
-          for (const box of list) {
-            const inputBox = box as HTMLInputElement
-            if (inputBox.checked) {
-              checkedNumbers.push(inputBox.value)
-            }
-          }
+          const checkedNumbers = Array.from(list as Iterable<HTMLInputElement>)
+            .filter((input) => input.checked)
+            .map((input) => input.value)
 
           return write(checkedBoxes, checkedNumbers)
         })

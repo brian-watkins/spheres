@@ -39,7 +39,7 @@ export class ScriptElementRenderer extends BaseElementRenderer {
       if (typeof scriptSrc === "function") {
         return templateFromStateful((registry) => {
           const src = runQuery(registry, scriptSrc) ?? ""
-          const extraResources = getExtraResources(this.viteContext!, "script", src)
+          const extraResources = getExtraResources(this.viteContext!, src)
           let template = emptyTemplate()
           for (const resource of extraResources) {
             template = addTemplate(template, templateForResource(resource))
@@ -48,7 +48,7 @@ export class ScriptElementRenderer extends BaseElementRenderer {
         })
       } else {
         let template = emptyTemplate()
-        const extraResources = getExtraResources(this.viteContext, "script", scriptSrc)
+        const extraResources = getExtraResources(this.viteContext, scriptSrc)
         for (const resource of extraResources) {
           template = addTemplate(template, templateForResource(resource))
         }

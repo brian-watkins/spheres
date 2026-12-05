@@ -191,18 +191,7 @@ class StringRenderer extends AbstractViewRenderer {
       )
     }
 
-    if (config.innerHTMLContent !== undefined) {
-      if (isStateful(config.innerHTMLContent)) {
-        this.appendToTemplate(templateFromStateful(toStatefulString(config.innerHTMLContent)))
-      } else {
-        this.appendStringToTemplate(config.innerHTMLContent)
-      }
-    } else {
-      this.appendToTemplate(children.getTemplate())
-      if (children.hasBodyElement) {
-        this.hasBodyElement = true
-      }
-    }
+    this.appendContent(config, children)
 
     this.appendToTemplate(elementRenderer.postChildrenTemplate())
 
@@ -211,6 +200,23 @@ class StringRenderer extends AbstractViewRenderer {
     this.appendToTemplate(elementRenderer.postTagTemplate())
 
     return this
+  }
+
+  private appendContent(config: StringConfig, children: StringRenderer | RawTextStringRenderer) {
+    const innerHTML = config.innerHTMLContent
+    if (innerHTML === undefined) {
+      this.appendToTemplate(children.getTemplate())
+      if (children.hasBodyElement) {
+        this.hasBodyElement = true
+      }
+      return
+    }
+
+    if (isStateful(innerHTML)) {
+      this.appendToTemplate(templateFromStateful(toStatefulString(innerHTML)))
+    } else {
+      this.appendStringToTemplate(innerHTML)
+    }
   }
 
   subviews<T>(

@@ -1,4 +1,5 @@
-import { Reconciler } from "./reconciler.js"
+import { Reconciler, useNext } from "./reconciler.js"
+import { ReuseTracker } from "./reuseTracker.js"
 
 export type FieldReconcilers<T> = {
   [K in keyof T]?: Reconciler<T[K]>
@@ -13,29 +14,16 @@ export function reconcileObject<T extends object>(
     }
 
     const nextKeys = Object.keys(next) as Array<keyof T>
-
-    let unchanged = nextKeys.length === Object.keys(current).length
-    let nothingReused = true
+    const tracker = new ReuseTracker(nextKeys.length === Object.keys(current).length)
     const reconciled: Partial<T> = {}
 
     for (const key of nextKeys) {
-      const fieldReconciler = fields[key]
-      const value =
-        fieldReconciler === undefined ? next[key] : fieldReconciler(current[key], next[key])
-
+      const reconcile = fields[key] ?? useNext
+      const value = reconcile(current[key], next[key])
       reconciled[key] = value
-
-      if (unchanged && !Object.is(value, current[key])) {
-        unchanged = false
-      }
-      if (nothingReused && !Object.is(value, next[key])) {
-        nothingReused = false
-      }
+      tracker.record(value, current[key], next[key])
     }
 
-    if (unchanged) return current
-    if (nothingReused) return next
-
-    return reconciled as T
+    return tracker.select(current, next, reconciled as T)
   }
 }

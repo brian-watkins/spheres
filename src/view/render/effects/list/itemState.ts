@@ -83,20 +83,28 @@ export class ItemState extends OverlayTokenRegistry {
     }
 
     if (token[tokenOrigin] === this.origin) {
-      const registry = this.getRegistry()
-      let publisher = registry.get(token)
-      if (publisher === undefined) {
-        publisher = generateStateManager(this, token)
-        if (token instanceof Container) {
-          // Allow the onRegister store hook to fire for this container (if defined)
-          const rootToken = token[clone]()
-          this.parentRegistry.setState(rootToken, publisher)
-        }
-        registry.set(token, publisher)
-      }
-      return publisher as StateHandler<S>
+      return this.getOwnState(token)
     }
 
+    return this.getExternalState(token)
+  }
+
+  private getOwnState<S extends StateToken<unknown>>(token: S): StateHandler<S> {
+    const registry = this.getRegistry()
+    let publisher = registry.get(token)
+    if (publisher === undefined) {
+      publisher = generateStateManager(this, token)
+      if (token instanceof Container) {
+        // Allow the onRegister store hook to fire for this container (if defined)
+        const rootToken = token[clone]()
+        this.parentRegistry.setState(rootToken, publisher)
+      }
+      registry.set(token, publisher)
+    }
+    return publisher as StateHandler<S>
+  }
+
+  private getExternalState<S extends StateToken<unknown>>(token: S): StateHandler<S> {
     for (let handler = this.externalStateHead; handler !== undefined; handler = handler.next) {
       if (handler.token === token) {
         return handler as StateHandler<S>

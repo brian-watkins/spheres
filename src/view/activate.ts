@@ -72,18 +72,17 @@ export function prepareForStreaming() {
     const dataTag = document.querySelector(
       `script[data-spheres-store="${storeId}"][data-spheres-stream="${chunkId}"]`,
     )
-    if (dataTag !== null) {
-      const deserializer = spheres_deserializers.get(storeId)
-      if (deserializer !== undefined) {
-        deserializer(JSON.parse(dataTag.textContent))
-      } else {
-        if (spheres_deserializer_queue.has(storeId)) {
-          spheres_deserializer_queue.get(storeId)!.push(chunkId)
-        } else {
-          spheres_deserializer_queue.set(storeId, [chunkId])
-        }
-      }
+    if (dataTag === null) return
+
+    const deserializer = spheres_deserializers.get(storeId)
+    if (deserializer === undefined) {
+      const queue = spheres_deserializer_queue.get(storeId) ?? []
+      queue.push(chunkId)
+      spheres_deserializer_queue.set(storeId, queue)
+      return
     }
+
+    deserializer(JSON.parse(dataTag.textContent))
   }
 }
 
@@ -91,47 +90,66 @@ export function activateZone(options: ActivationOptions): Promise<ActivatedZone>
   const store = createStore({
     id: options.storeId,
     async init(actions, store) {
-      // configure the store
       options.configureStore?.(store)
 
-      // get the initial state
-      const tag = document.querySelector(
-        `script[data-spheres-store="${store.id}"][data-spheres-stream="init"]`,
-      )
-      if (tag !== null && options.stateManifest !== undefined) {
-        const data: Array<SerializedState> = JSON.parse(tag.textContent!)
-        for (const value of data) {
-          deserializeState(store, options.stateManifest!, actions, value)
-        }
+      const stateManifest = options.stateManifest
+      if (stateManifest !== undefined) {
+        deserializeInitialState(store, stateManifest, actions)
       }
 
-      // activate the views
       options.setupView((el, view) => {
         activateView(store, el, view)
       })
 
-      // Begin to deserialize streamed data, if necessary
-      if (options.stateManifest !== undefined && window._spheres_register_streaming_store) {
-        window._spheres_register_streaming_store(store.id, (state: SerializedState) => {
-          deserializeState(store, options.stateManifest!, actions, state)
-        })
+      if (stateManifest !== undefined) {
+        deserializeStreamedState(store, stateManifest, actions)
       }
 
-      if (document.readyState !== "loading") {
-        // the response is complete so no streaming to deal with
-        return
-      }
-
-      // wait for the response to end
-      return new Promise((resolve) => {
-        window.addEventListener("DOMContentLoaded", () => {
-          resolve()
-        })
-      })
+      return waitForDocumentLoaded()
     },
   })
 
   return store.initialized.then(() => ({ store }))
+}
+
+function deserializeInitialState(
+  store: Store,
+  stateManifest: StateManifest,
+  actions: StoreInitializerActions,
+) {
+  const tag = document.querySelector(
+    `script[data-spheres-store="${store.id}"][data-spheres-stream="init"]`,
+  )
+  if (tag === null) return
+
+  const data: Array<SerializedState> = JSON.parse(tag.textContent)
+  for (const value of data) {
+    deserializeState(store, stateManifest, actions, value)
+  }
+}
+
+function deserializeStreamedState(
+  store: Store,
+  stateManifest: StateManifest,
+  actions: StoreInitializerActions,
+) {
+  if (!window._spheres_register_streaming_store) return
+
+  window._spheres_register_streaming_store(store.id, (state: SerializedState) => {
+    deserializeState(store, stateManifest, actions, state)
+  })
+}
+
+function waitForDocumentLoaded(): Promise<void> {
+  if (document.readyState !== "loading") {
+    return Promise.resolve()
+  }
+
+  return new Promise((resolve) => {
+    window.addEventListener("DOMContentLoaded", () => {
+      resolve()
+    })
+  })
 }
 
 function deserializeState(

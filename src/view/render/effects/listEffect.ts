@@ -11,7 +11,7 @@ import { StateEffect, StateListenerType, TokenRegistry } from "../../../store/to
 import { ListItemTemplateContext } from "../templateContext.js"
 import { ItemState } from "./list/itemState.js"
 import { PatchResult, VirtualItem } from "./list/virtualItem.js"
-import { ListPatch, ListUpdateType } from "./list/patch.js"
+import { ListChangeItem, ListPatch, ListUpdateType } from "./list/patch.js"
 
 export class ListEffect implements StateEffect {
   readonly type = StateListenerType.ViewEffect
@@ -115,32 +115,32 @@ export class ListEffect implements StateEffect {
     for (let i = updates.length - 1; i > -1; i--) {
       const update = updates[i]
       switch (update.type) {
-        case ListUpdateType.Insert: {
+        case ListUpdateType.Insert:
           this.placeUpdatedItem(state, update.data, update.index, update.before)
           break
-        }
-        case ListUpdateType.Change: {
-          const cached = state.getItem(update.data)
-          if (cached === undefined && update.item.patchResult === PatchResult.Replace) {
-            const virtualItem = this.createItem(update.index, update.data)
-            state.setItem(virtualItem)
-            this.replaceNode(update.item, virtualItem)
-            this.replaceItem(update.item, virtualItem)
-          } else {
-            this.placeUpdatedItem(
-              state,
-              update.data,
-              update.index,
-              state.getItem(data[update.index + 1]),
-            )
-            if (update.item.patchResult === PatchResult.Replace) {
-              this.removeNode(update.item)
-              this.deleteItem(update.item)
-            }
-          }
+        case ListUpdateType.Change:
+          this.processChange(data, state, update)
           break
-        }
       }
+    }
+  }
+
+  private processChange(data: ReadonlyArray<any>, state: ListPatch, update: ListChangeItem) {
+    if (
+      state.getItem(update.data) === undefined &&
+      update.item.patchResult === PatchResult.Replace
+    ) {
+      const virtualItem = this.createItem(update.index, update.data)
+      state.setItem(virtualItem)
+      this.replaceNode(update.item, virtualItem)
+      this.replaceItem(update.item, virtualItem)
+      return
+    }
+
+    this.placeUpdatedItem(state, update.data, update.index, state.getItem(data[update.index + 1]))
+    if (update.item.patchResult === PatchResult.Replace) {
+      this.removeNode(update.item)
+      this.deleteItem(update.item)
     }
   }
 

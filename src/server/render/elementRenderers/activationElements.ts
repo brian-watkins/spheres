@@ -57,7 +57,7 @@ function activationScriptTemplate(
     `<script type="module" async src="${transformedResource.src}"></script>`,
   )
 
-  const extraResources = getExtraResources(viteContext, "script", scriptSrc)
+  const extraResources = getExtraResources(viteContext, scriptSrc)
   for (const resource of extraResources) {
     template = addTemplate(template, templateForResource(resource))
   }

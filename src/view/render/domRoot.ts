@@ -41,50 +41,41 @@ export class DOMRoot implements EventZone, RenderResult {
   }
 
   private createEventListener(eventType: string) {
-    return (evt: Event) => {
-      const wrappedEvent = wrapEvent(evt)
+    return (evt: Event) => this.handleEvent(eventType, evt)
+  }
 
-      const eventTargets = evt.composedPath()
-      for (let i = 0; i < eventTargets.length; i++) {
-        const target = eventTargets[i]
-        if (target === this.root || wrappedEvent.propagationStopped) {
-          break
-        }
+  private handleEvent(eventType: string, evt: Event) {
+    const wrappedEvent = wrapEvent(evt)
+    const eventTargets = evt.composedPath()
+    for (let i = 0; i < eventTargets.length; i++) {
+      const target = eventTargets[i]
+      if (target === this.root || wrappedEvent.propagationStopped) break
 
-        // the composed path may include shadow dom boundaries which
-        // are document fragments and don't have attributes
-        // So we skip unless the node is an element
-        if ((target as Node).nodeType !== 1) {
-          continue
-        }
+      const domEvent = this.findEvent(target, eventType)
+      if (domEvent === undefined) continue
 
-        const element = target as Element
-        const elementId = getEventAttribute(element, eventType)
-        if (elementId !== null) {
-          const domEvent = this.events.get(`${eventType}-${elementId}`)
-          wrappedEvent.setCurrentTarget(target)
-
-          switch (domEvent?.type) {
-            case DOMEventType.Element:
-              dispatchMessage(this.registry, domEvent.handler(wrappedEvent))
-              break
-            case DOMEventType.Template: {
-              let registry: TokenRegistry | undefined
-              for (let j = i; j < eventTargets.length; j++) {
-                // @ts-ignore
-                const data = eventTargets[j][spheresTemplateData]
-                if (data !== undefined) {
-                  registry = data
-                  break
-                }
-              }
-              dispatchMessage(registry!, domEvent.handler(wrappedEvent))
-              break
-            }
-          }
-        }
-      }
+      wrappedEvent.setCurrentTarget(target)
+      dispatchMessage(this.registryFor(domEvent, eventTargets, i), domEvent.handler(wrappedEvent))
     }
+  }
+
+  private findEvent(target: EventTarget, eventType: string): DOMEvent | undefined {
+    if ((target as Node).nodeType !== Node.ELEMENT_NODE) return undefined
+
+    const elementId = getEventAttribute(target as Element, eventType)
+    if (elementId === null) return undefined
+
+    return this.events.get(`${eventType}-${elementId}`)
+  }
+
+  private registryFor(
+    domEvent: DOMEvent,
+    eventTargets: Array<EventTarget>,
+    index: number,
+  ): TokenRegistry {
+    return domEvent.type === DOMEventType.Template
+      ? findTemplateRegistry(eventTargets, index)
+      : this.registry
   }
 
   clear() {
@@ -106,4 +97,15 @@ export class DOMRoot implements EventZone, RenderResult {
     this.eventController.abort()
     this.clear()
   }
+}
+
+function findTemplateRegistry(eventTargets: Array<EventTarget>, start: number): TokenRegistry {
+  for (let j = start; j < eventTargets.length; j++) {
+    // @ts-ignore
+    const data = eventTargets[j][spheresTemplateData]
+    if (data !== undefined) return data
+  }
+
+  // a template event is always registered inside a template, so this should not happen
+  throw new Error("No template registry found for template event")
 }

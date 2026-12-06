@@ -37,7 +37,7 @@ const outputDir = mkdtempSync(join(tmpdir(), "jscpd-"))
 try {
   const result = spawnSync(
     "jscpd",
-    ["--reporters", "json", "--output", outputDir, "--no-tips", ...process.argv.slice(2)],
+    ["--reporters", "json", "--output", outputDir, ...process.argv.slice(2)],
     { encoding: "utf8" },
   )
 

@@ -48,7 +48,7 @@
     "dead:check": "knip",
     "dead:fix": "knip --fix",
     "dup:check": "tsx ./scripts/dupCheck.ts",
-    "dup:baseline": "jscpd --update-baseline --no-tips"
+    "dup:baseline": "jscpd --update-baseline"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

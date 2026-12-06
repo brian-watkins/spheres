@@ -1,0 +1,10 @@
+{
+  "path": ["src"],
+  "format": ["typescript"],
+  "minTokens": 50,
+  "minLines": 5,
+  "similarity": 0.8,
+  "minNodes": 60,
+  "baseline": ".jscpd-baseline.json",
+  "failOnNewClones": 0
+}

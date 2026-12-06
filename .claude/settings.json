@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/dupStopHook.sh\"",
+            "timeout": 60,
+            "statusMessage": "Checking for duplicate code..."
+          }
+        ]
+      }
+    ]
+  }
+}

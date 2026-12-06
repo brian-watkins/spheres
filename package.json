@@ -46,7 +46,9 @@
     "change:release": "npm run clean && npm run build && changeset publish && git push --follow-tags",
     "prepare": "git config core.hooksPath .githooks || true",
     "dead:check": "knip",
-    "dead:fix": "knip --fix"
+    "dead:fix": "knip --fix",
+    "dup:check": "tsx ./scripts/dupCheck.ts",
+    "dup:baseline": "jscpd --update-baseline --no-tips"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
@@ -57,6 +59,7 @@
     "great-expectations": "^1.12.0",
     "html-element-attributes": "^3.4.0",
     "html-tags": "^4.0.0",
+    "jscpd": "^5.4.3",
     "knip": "^6.52.0",
     "monocart-coverage-reports": "^2.12.3",
     "oxfmt": "^0.70.0",

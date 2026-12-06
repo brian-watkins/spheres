@@ -1,11 +1,8 @@
 import { OverlayTokenRegistry } from "../../../../store/registry/overlayTokenRegistry.js"
-import { clone, Container } from "../../../../store/state/container.js"
 import { OverlayStateHandler } from "../../../../store/state/handler/overlayStateHandler.js"
 import {
   StateMap,
   StateMapToken,
-  createStateMap,
-  generateStateManager,
   State,
   StateHandler,
   Token,
@@ -64,17 +61,7 @@ export class ItemState extends OverlayTokenRegistry {
   }
 
   getStateMap<Key, S extends State<any>>(token: StateMapToken<Key, S>): StateMap<Key, S> {
-    if (token[tokenOrigin] !== this.origin) {
-      return super.getStateMap(token)
-    }
-
-    const registry = this.getRegistry()
-    let stateMap: StateMap<Key, S> | undefined = registry.get(token)
-    if (stateMap === undefined) {
-      stateMap = token[createStateMap](this)
-      registry.set(token, stateMap)
-    }
-    return stateMap
+    return this.getOwnStateMap(this.origin, this.getRegistry(), token)
   }
 
   getState<S extends StateToken<unknown>>(token: S): StateHandler<S> {
@@ -83,25 +70,10 @@ export class ItemState extends OverlayTokenRegistry {
     }
 
     if (token[tokenOrigin] === this.origin) {
-      return this.getOwnState(token)
+      return this.getOwnState(this.getRegistry(), token)
     }
 
     return this.getExternalState(token)
-  }
-
-  private getOwnState<S extends StateToken<unknown>>(token: S): StateHandler<S> {
-    const registry = this.getRegistry()
-    let publisher = registry.get(token)
-    if (publisher === undefined) {
-      publisher = generateStateManager(this, token)
-      if (token instanceof Container) {
-        // Allow the onRegister store hook to fire for this container (if defined)
-        const rootToken = token[clone]()
-        this.parentRegistry.setState(rootToken, publisher)
-      }
-      registry.set(token, publisher)
-    }
-    return publisher as StateHandler<S>
   }
 
   private getExternalState<S extends StateToken<unknown>>(token: S): StateHandler<S> {

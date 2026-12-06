@@ -1,6 +1,7 @@
 import { GetState, Stateful } from "../../store/index.js"
 import { ElementSupport } from "../elementSupport.js"
 import { SpecialElementAttributes } from "../specialAttributes.js"
+import { extendWithDefaultMethod } from "./missingMethods.js"
 
 export interface ConfigurableElement<A extends SpecialElementAttributes, B> {
   config: A
@@ -64,24 +65,13 @@ abstract class BaseViewRenderer implements ViewRenderer {
   }
 }
 
-export const AbstractViewRenderer = new Proxy(BaseViewRenderer, {
-  construct(targetClass, args, newInstanceClass) {
-    const obj = Reflect.construct(targetClass, args, newInstanceClass)
-    return new Proxy(obj, {
-      get: function (target, prop, receiver) {
-        if (Reflect.has(obj, prop)) {
-          return Reflect.get(target, prop, receiver)
-        } else {
-          return function (
-            builder?: <A extends SpecialElementAttributes, B>(
-              element: ConfigurableElement<A, B>,
-            ) => void,
-          ) {
-            target.element(prop as string, builder)
-            return receiver
-          }
-        }
-      },
-    })
-  },
-})
+export const AbstractViewRenderer = extendWithDefaultMethod(
+  BaseViewRenderer,
+  (target, prop, receiver) =>
+    function (
+      builder?: <A extends SpecialElementAttributes, B>(element: ConfigurableElement<A, B>) => void,
+    ) {
+      target.element(prop as string, builder)
+      return receiver
+    },
+)

@@ -3,6 +3,7 @@ import { Stateful } from "../../store/index.js"
 import { ElementConfigSupport } from "../elementSupport.js"
 import { ElementIdentifier } from "../element.js"
 import { ElementDefinition } from "./viewRenderer.js"
+import { extendWithDefaultMethod } from "./missingMethods.js"
 
 interface ViewConfig {
   elementIdentifier(id: ElementIdentifier): this
@@ -30,20 +31,11 @@ abstract class BaseViewConfig implements ViewConfig {
   ): this
 }
 
-export const AbstractViewConfig = new Proxy(BaseViewConfig, {
-  construct(targetClass, args, newInstanceClass) {
-    const obj = Reflect.construct(targetClass, args, newInstanceClass)
-    return new Proxy(obj, {
-      get: function (target, prop, receiver) {
-        if (Reflect.has(obj, prop)) {
-          return Reflect.get(target, prop, receiver)
-        } else {
-          return function (...args: Array<any>) {
-            target.configSupport.configure(target, prop, args)
-            return receiver
-          }
-        }
-      },
-    })
-  },
-})
+export const AbstractViewConfig = extendWithDefaultMethod(
+  BaseViewConfig,
+  (target, prop, receiver) =>
+    function (...args: Array<any>) {
+      target.configSupport.configure(target, prop, args)
+      return receiver
+    },
+)

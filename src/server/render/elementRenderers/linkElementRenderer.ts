@@ -1,7 +1,6 @@
-import { Stateful } from "../../../store/index.js"
 import { ElementConfig, ElementConfigSupport } from "../../../view/elementSupport.js"
-import { getTransformedResource, shouldTransformImport, ViteContext } from "../viteContext.js"
-import { BaseElementRenderer } from "./elementRenderer.js"
+import { shouldTransformImport, ViteContext } from "../viteContext.js"
+import { BaseElementRenderer, configureTransformedResourceAttribute } from "./elementRenderer.js"
 
 export class LinkElementRenderer extends BaseElementRenderer {
   private configSupport: LinkConfigSupport
@@ -17,23 +16,11 @@ export class LinkElementRenderer extends BaseElementRenderer {
 }
 
 class LinkConfigSupport implements ElementConfigSupport {
-  scriptSrc: string | Stateful<string> | undefined = undefined
-
   constructor(private viteContext: ViteContext | undefined) {}
 
   configure(config: ElementConfig, name: string, args: Array<any>): void {
     if (name === "href" && shouldTransformImport(this.viteContext)) {
-      const value = args[0]
-      if (typeof value === "function") {
-        config.attribute(name, (get) => {
-          const src = value(get) ?? ""
-          const transformedResource = getTransformedResource(this.viteContext!, "stylesheet", src)
-          return transformedResource.src
-        })
-      } else {
-        const transformedResource = getTransformedResource(this.viteContext, "stylesheet", value)
-        config.attribute(name, transformedResource.src)
-      }
+      configureTransformedResourceAttribute(config, name, this.viteContext, "stylesheet", args[0])
     } else {
       config.attribute(name, args[0])
     }

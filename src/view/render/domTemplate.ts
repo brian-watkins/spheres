@@ -218,12 +218,6 @@ function initializeEffect(registry: TokenRegistry, root: Node, effect: EffectTem
 
 function activateEffect(registry: TokenRegistry, root: Node, effect: EffectTemplate) {
   switch (effect.type) {
-    case EffectTemplateTypes.Text:
-    case EffectTemplateTypes.Attribute:
-    case EffectTemplateTypes.Property: {
-      initListener(registry, effect.effect, effect.location.findNode(root))
-      break
-    }
     case EffectTemplateTypes.List: {
       const listStartIndicatorNode = effect.location.findNode(root)
       const elementId = getListElementId(listStartIndicatorNode)
@@ -261,25 +255,15 @@ function activateEffect(registry: TokenRegistry, root: Node, effect: EffectTempl
 
       break
     }
-    case EffectTemplateTypes.Event: {
-      const element = effect.location.findNode(root)
-      element.addEventListener(effect.name, (evt) => {
-        const message = effect.handler(evt)
-        dispatchMessage(registry, message)
-      })
-      break
-    }
-    case EffectTemplateTypes.Element: {
-      const element = effect.location.findNode(root) as Element
-      storeElement(registry, effect.identifier, element)
-      break
-    }
     case EffectTemplateTypes.ShadowRoot: {
       const element = effect.location.findNode(root) as Element
       if (element.shadowRoot !== null) {
         activate(effect.content, registry, element.shadowRoot.firstChild!)
       }
       break
+    }
+    default: {
+      initializeEffect(registry, root, effect)
     }
   }
 }

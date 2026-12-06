@@ -1,5 +1,24 @@
-import { ElementConfigSupport } from "../../../view/elementSupport.js"
+import { Stateful } from "../../../store/index.js"
+import { ElementConfig, ElementConfigSupport } from "../../../view/elementSupport.js"
 import { emptyTemplate, HTMLTemplate } from "../template.js"
+import { getTransformedResource, ViteContext } from "../viteContext.js"
+
+export function configureTransformedResourceAttribute(
+  config: ElementConfig,
+  name: string,
+  viteContext: ViteContext,
+  type: "script" | "stylesheet",
+  value: string | Stateful<string>,
+): void {
+  if (typeof value === "function") {
+    config.attribute(name, (get) => {
+      const src = value(get) ?? ""
+      return getTransformedResource(viteContext, type, src).src
+    })
+  } else {
+    config.attribute(name, getTransformedResource(viteContext, type, value).src)
+  }
+}
 
 export interface ElementRenderer {
   getConfigSupport(): ElementConfigSupport | undefined

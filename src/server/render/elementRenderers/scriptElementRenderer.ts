@@ -12,14 +12,9 @@ import {
   stringForTemplate,
   templateFromStateful,
 } from "../template.js"
-import {
-  getExtraResources,
-  getTransformedResource,
-  shouldTransformImport,
-  ViteContext,
-} from "../viteContext.js"
+import { getExtraResources, shouldTransformImport, ViteContext } from "../viteContext.js"
 import { templateForResource } from "./activationElements.js"
-import { BaseElementRenderer } from "./elementRenderer.js"
+import { BaseElementRenderer, configureTransformedResourceAttribute } from "./elementRenderer.js"
 
 export class ScriptElementRenderer extends BaseElementRenderer {
   private configSupport: ScriptConfigSupport
@@ -70,18 +65,8 @@ class ScriptConfigSupport implements ElementConfigSupport {
 
   configure(config: ElementConfig, name: string, args: Array<any>): void {
     if (name === "src" && shouldTransformImport(this.viteContext)) {
-      const value = args[0]
-      this.scriptSrc = value
-      if (typeof value === "function") {
-        config.attribute(name, (get) => {
-          const src = value(get) ?? ""
-          const transformedResource = getTransformedResource(this.viteContext!, "script", src)
-          return transformedResource.src
-        })
-      } else {
-        const transformedResource = getTransformedResource(this.viteContext, "script", value)
-        config.attribute(name, transformedResource.src)
-      }
+      this.scriptSrc = args[0]
+      configureTransformedResourceAttribute(config, name, this.viteContext, "script", args[0])
     } else {
       this.next.configure(config, name, args)
     }

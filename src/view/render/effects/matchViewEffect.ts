@@ -4,8 +4,6 @@ import { activate, DOMTemplate, render } from "../domTemplate.js"
 import {
   StateMap,
   StateMapToken,
-  createStateMap,
-  generateStateManager,
   State,
   StateEffect,
   StateListenerType,
@@ -16,7 +14,6 @@ import {
   TokenOrigin,
   tokenOrigin,
 } from "../../../store/tokenRegistry.js"
-import { clone, Container } from "../../../store/state/container.js"
 import { TemplateCollection, TemplateMatch } from "../viewMatcherBuilder.js"
 import { OverlayTokenRegistry } from "../../../store/registry/overlayTokenRegistry.js"
 import { OverlayStateHandler } from "../../../store/state/handler/overlayStateHandler.js"
@@ -113,11 +110,7 @@ class ConditionalViewOverlayRegistry extends OverlayTokenRegistry {
     let publisher = this.registry.get(token)
     if (publisher === undefined) {
       if (this.origin !== undefined && token[tokenOrigin] === this.origin) {
-        publisher = generateStateManager(this, token)
-        if (token instanceof Container) {
-          const rootToken = token[clone]()
-          this.parentRegistry.setState(rootToken, publisher)
-        }
+        publisher = this.createOwnState(token)
       } else {
         publisher = this.createPublisher(token)
       }
@@ -145,15 +138,6 @@ class ConditionalViewOverlayRegistry extends OverlayTokenRegistry {
   }
 
   getStateMap<Key, S extends State<any>>(token: StateMapToken<Key, S>): StateMap<Key, S> {
-    if (this.origin === undefined || token[tokenOrigin] !== this.origin) {
-      return super.getStateMap(token)
-    }
-
-    let stateMap: StateMap<Key, S> | undefined = this.registry.get(token)
-    if (stateMap === undefined) {
-      stateMap = token[createStateMap](this)
-      this.registry.set(token, stateMap)
-    }
-    return stateMap
+    return this.getOwnStateMap(this.origin, this.registry, token)
   }
 }

@@ -2,11 +2,6 @@ import { Context, use } from "best-behavior"
 import { browserContext, BrowserTestInstrument } from "best-behavior/browser"
 import { TestAppDisplay } from "../../helpers/testDisplay.js"
 
-export interface DisplayBehaviorOptions {
-  host: string
-  debug: boolean
-}
-
 export function browserAppContext(): Context<TestAppController> {
   return use(browserContext(), {
     init: (browser) => new TestAppController(browser),

@@ -9,7 +9,7 @@ import {
 import { CellError, ParseFailure, UnableToCalculate, cellDefinition } from "./formula"
 import { Result } from "./result"
 
-export interface CellDetails {
+interface CellDetails {
   cellValue: DerivedState<Result<string, CellError>>
   editable: Container<boolean>
 }

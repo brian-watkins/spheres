@@ -34,7 +34,7 @@ interface ValuesStore {
   values: Array<any>
 }
 
-export class StoreValuesUserEffect implements ReactiveEffect, ValuesStore {
+class StoreValuesUserEffect implements ReactiveEffect, ValuesStore {
   values: Array<any> = []
 
   constructor(private definition: (get: GetState) => any) {}
@@ -44,7 +44,7 @@ export class StoreValuesUserEffect implements ReactiveEffect, ValuesStore {
   }
 }
 
-export class StoreValuesElementEffect implements StateEffect, ValuesStore {
+class StoreValuesElementEffect implements StateEffect, ValuesStore {
   readonly type = StateListenerType.ElementEffect
   values: Array<any> = []
 

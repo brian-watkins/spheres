@@ -4,7 +4,7 @@ import { ElementConfigSupport } from "../elementSupport.js"
 import { ElementIdentifier } from "../element.js"
 import { ElementDefinition } from "./viewRenderer.js"
 
-export interface ViewConfig {
+interface ViewConfig {
   elementIdentifier(id: ElementIdentifier): this
   attribute(name: string, value: string | Stateful<string>): this
   property<T extends string | boolean>(name: string, value: T | Stateful<T>): this

@@ -6,7 +6,7 @@ export const testablePluginContext: Context<TestablePlugin> = {
   init: () => new TestablePlugin(),
 }
 
-export type TestableResolvedConfig = UserConfig & { command: "serve" | "build" }
+type TestableResolvedConfig = UserConfig & { command: "serve" | "build" }
 
 const defaultTestConfig: TestableResolvedConfig = {
   root: "/project/root/",

@@ -6,7 +6,7 @@ export enum ListUpdateType {
   Change,
 }
 
-export interface ListInsert {
+interface ListInsert {
   type: ListUpdateType.Insert
   data: any
   before: VirtualItem
@@ -20,7 +20,7 @@ export interface ListChangeItem {
   index: number
 }
 
-export interface ListDelete {
+interface ListDelete {
   type: ListUpdateType.Delete
   item: VirtualItem
 }

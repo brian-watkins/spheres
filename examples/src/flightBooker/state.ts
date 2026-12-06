@@ -1,7 +1,7 @@
 import { batch, container, derived, GetState } from "spheres/store"
 import { DateTime } from "luxon"
 
-export const DATE_FORMAT = "dd.MM.yyyy"
+const DATE_FORMAT = "dd.MM.yyyy"
 
 export enum FlightTypes {
   ONE_WAY = "one-way flight",

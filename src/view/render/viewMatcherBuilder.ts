@@ -14,17 +14,17 @@ export interface TemplateCollection<T> {
   match(get: GetState): TemplateMatch<T>
 }
 
-export interface TemplateContext<T> {
+interface TemplateContext<T> {
   template: T
   origin: TokenOrigin
 }
 
-export interface TemplateView<T> {
+interface TemplateView<T> {
   type: "view"
   templateContext: () => TemplateContext<T>
 }
 
-export interface EmptyTemplate {
+interface EmptyTemplate {
   type: "empty"
 }
 

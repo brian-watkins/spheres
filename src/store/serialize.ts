@@ -6,7 +6,7 @@ export type SerializableState = Container<any> | SuppliedState<any>
 
 export type StateManifest = Record<string, SerializableState>
 
-export enum SerializedStateType {
+enum SerializedStateType {
   Value = "$value",
   Meta = "$meta",
   Message = "$message",

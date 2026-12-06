@@ -35,13 +35,6 @@ export function templateFromStateful(stateful: StatefulString): HTMLTemplate {
   }
 }
 
-export function addStringToTemplate(current: HTMLTemplate, val: string): HTMLTemplate {
-  return addTemplate(current, {
-    strings: [val],
-    statefuls: [],
-  })
-}
-
 export function addTemplate(current: HTMLTemplate, next: HTMLTemplate): HTMLTemplate {
   const added: HTMLTemplate = {
     strings: [...current.strings],

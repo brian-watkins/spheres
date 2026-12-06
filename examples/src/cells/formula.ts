@@ -36,7 +36,7 @@ export class UnableToCalculate {
 
 export type CellError = ParseFailure | UnableToCalculate
 
-export type GetCellValue = (identifier: string) => Result<string, CellError>
+type GetCellValue = (identifier: string) => Result<string, CellError>
 export type FormulaResult = (get: GetCellValue) => Result<string, CellError>
 
 function toNumber(val: string): Result<number, CellError> {

@@ -35,25 +35,25 @@ export enum EffectTemplateTypes {
   ShadowRoot,
 }
 
-export interface TextEffectTemplate {
+interface TextEffectTemplate {
   type: EffectTemplateTypes.Text
   effect: StateListener
   location: EffectLocation
 }
 
-export interface AttributeEffectTemplate {
+interface AttributeEffectTemplate {
   type: EffectTemplateTypes.Attribute
   effect: StateListener
   location: EffectLocation
 }
 
-export interface PropertyEffectTemplate {
+interface PropertyEffectTemplate {
   type: EffectTemplateTypes.Property
   effect: StateListener
   location: EffectLocation
 }
 
-export interface ListEffectTemplate {
+interface ListEffectTemplate {
   type: EffectTemplateTypes.List
   domTemplate: DOMTemplate
   query: (get: GetState) => ReadonlyArray<any>
@@ -62,21 +62,21 @@ export interface ListEffectTemplate {
   location: EffectLocation
 }
 
-export interface MatchEffectTemplate {
+interface MatchEffectTemplate {
   type: EffectTemplateTypes.Match
   collection: TemplateCollection<DOMTemplate>
   elementId: string
   location: EffectLocation
 }
 
-export interface EventEffectTemplate {
+interface EventEffectTemplate {
   type: EffectTemplateTypes.Event
   name: string
   handler: StoreEventHandler<any>
   location: EffectLocation
 }
 
-export interface ElementEffectTemplate {
+interface ElementEffectTemplate {
   type: EffectTemplateTypes.Element
   identifier: ElementIdentifier<any>
   location: EffectLocation

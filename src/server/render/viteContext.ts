@@ -8,17 +8,17 @@ export interface ViteContext {
 
 type SSRManifestChunk = ManifestChunk & { manifestKey: string }
 
-export interface ScriptResource {
+interface ScriptResource {
   type: "script"
   src: string
 }
 
-export interface ExtraScriptResource {
+interface ExtraScriptResource {
   type: "extra-script"
   src: string
 }
 
-export interface StylesheetResource {
+interface StylesheetResource {
   type: "stylesheet"
   src: string
 }

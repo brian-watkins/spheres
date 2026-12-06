@@ -31,7 +31,7 @@ export function exec<M = never>(
   }
 }
 
-export class BasicCommand<M> extends Command<M> {
+class BasicCommand<M> extends Command<M> {
   constructor(private trigger: ((get: GetState) => M) | undefined) {
     super(undefined)
   }

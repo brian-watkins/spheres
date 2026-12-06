@@ -1,14 +1,14 @@
-export interface ParseSuccess<T> {
+interface ParseSuccess<T> {
   type: "success"
   value: T
   next: string
 }
 
-export interface ParseFailure {
+interface ParseFailure {
   type: "failure"
 }
 
-export function failureResult(): ParseFailure {
+function failureResult(): ParseFailure {
   return {
     type: "failure",
   }
@@ -198,7 +198,7 @@ export function map<T, R>(parser: Parser<T>, map: (value: T) => R): Parser<R> {
   }
 }
 
-export function succeed<T>(value: T): Parser<T> {
+function succeed<T>(value: T): Parser<T> {
   return (message) => {
     return {
       type: "success",
@@ -234,8 +234,8 @@ export function charSequence(expected: string): Parser<string> {
 export const letter = oneOf(
   Array.from("aAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZ").map(char),
 )
-export const punctuation = oneOf(Array.from("!?,.';:#@$%^&*()+=-_<>/~`{}[]\\|").map(char))
-export const word = joinOneOrMore(letter)
+const punctuation = oneOf(Array.from("!?,.';:#@$%^&*()+=-_<>/~`{}[]\\|").map(char))
+const word = joinOneOrMore(letter)
 export const digit = oneOf(Array.from("1234567890").map(char))
 export const text = joinOneOrMore(oneOf([word, digit, char(" "), punctuation]))
 

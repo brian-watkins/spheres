@@ -5,6 +5,6 @@ export function toCamel(word: string, capitalizeFirst: boolean = false): string 
     .join("")
 }
 
-export function capitalize(word: string): string {
+function capitalize(word: string): string {
   return word.charAt(0).toUpperCase() + word.substring(1)
 }

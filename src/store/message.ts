@@ -16,11 +16,6 @@ export interface ResettableState<T> extends PublishableState<T> {
   [getInitialValue](registry: TokenRegistry, batch?: StateBatch): T
 }
 
-export interface UpdateResult<T> {
-  value: T
-  message?: StoreMessage
-}
-
 export interface WriteMessage<T, M = T> {
   type: "write"
   token: WritableState<T, M>

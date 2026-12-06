@@ -78,7 +78,7 @@ export function templateForResource(resource: TransformedResource): HTMLTemplate
 
 export const storeIdToken = container({ name: "store-id", initialValue: "" })
 
-export function storeDataTemplate(stateManifest: StateManifest): HTMLTemplate {
+function storeDataTemplate(stateManifest: StateManifest): HTMLTemplate {
   return {
     strings: [
       `<script type="application/json" data-spheres-stream="init" data-spheres-store="`,

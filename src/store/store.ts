@@ -53,7 +53,7 @@ export interface ContainerHooks<T, M, E = unknown> {
   onWrite(message: M, actions: WriteHookActions<T, M, E>): void
 }
 
-export interface RegisterHookActions {
+interface RegisterHookActions {
   get: GetState
   supply(value: any): void
   pending(value?: any): void

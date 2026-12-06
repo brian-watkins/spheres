@@ -11,7 +11,7 @@ import {
   TokenRegistry,
 } from "../tokenRegistry.js"
 
-export type StateValue<S> = S extends State<infer V> ? V : never
+type StateValue<S> = S extends State<infer V> ? V : never
 
 export type StateReference<S> = Pick<
   S,
@@ -20,7 +20,7 @@ export type StateReference<S> = Pick<
   at<R extends State<any>>(locator: (value: StateValue<S>) => R): StateReference<R>
 }
 
-export abstract class AbstractStateReference<S extends State<any>> implements State<StateValue<S>> {
+abstract class AbstractStateReference<S extends State<any>> implements State<StateValue<S>> {
   abstract target(registry: TokenRegistry): S
 
   [getStateHandler](registry: TokenRegistry): StateHandler<S> {

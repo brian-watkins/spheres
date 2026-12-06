@@ -46,7 +46,7 @@ export function adjustRadius(radius: number): CircleAdjustRadiusMessage {
   }
 }
 
-export type CircleMessage = CircleSelectionMessage | CircleAdjustRadiusMessage
+type CircleMessage = CircleSelectionMessage | CircleAdjustRadiusMessage
 
 export type CircleContainer = Container<Circle, CircleMessage>
 
@@ -78,7 +78,7 @@ const actions = container<Array<Action>>({
   initialValue: [],
 })
 
-export const currentAction = container({ initialValue: -1 })
+const currentAction = container({ initialValue: -1 })
 
 function addActionMessage(get: GetState, message: Action): StoreMessage {
   const actionIndex = get(currentAction)
@@ -118,7 +118,7 @@ export const dialog = container<DialogContents | undefined>({
   initialValue: undefined,
 })
 
-export const adjustRadiusRule = (get: GetState) => {
+const adjustRadiusRule = (get: GetState) => {
   const dialogData = get(dialog)
   if (dialogData === undefined) {
     return batch([])

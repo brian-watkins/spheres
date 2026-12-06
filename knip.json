@@ -1,0 +1,25 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "src/{store,view,server}/index.ts",
+        "behaviors/**/*.behavior.ts",
+        "behaviors/*/fixtures/**/*.ts",
+        "codegen/generate*.ts",
+        "best.config.ts"
+      ],
+      "project": ["src/**/*.ts", "behaviors/**/*.ts", "codegen/**/*.ts"]
+    },
+    "examples": {
+      "entry": [
+        "src/**/index.ts",
+        "src/styles.css",
+        "behaviors/**/index.ts",
+        "behaviors/**/*.behavior.ts",
+        "best.config.ts"
+      ],
+      "project": ["src/**/*.{ts,css}", "behaviors/**/*.ts"]
+    }
+  }
+}

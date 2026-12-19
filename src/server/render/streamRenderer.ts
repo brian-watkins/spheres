@@ -19,21 +19,22 @@ import { GetState, getStateHandler, State, TokenRegistry } from "../../store/tok
 import { HTMLView } from "../../view/index.js"
 import { getActivationTemplate } from "./elementRenderers/activationElements.js"
 import { serializeForScript } from "./htmlEscaping.js"
-import { buildStringRenderer } from "./stringRenderer.js"
-import { stringForTemplate } from "./template.js"
-import { ViteContext } from "./viteContext.js"
+import { buildStringRenderer, createStringRenderer, HTMLStringRenderer } from "./stringRenderer.js"
+import { getServerContext } from "./serverContext.js"
+import { HTMLTemplate, stringForTemplate } from "./template.js"
 
-export interface StreamRendererOptions {
+export type HTMLStreamRenderer = (store: Store) => ReadableStream
+
+export interface StreamOptions {
   stateManifest?: StateManifest
   activationScripts?: ReadonlyArray<string>
   zones?: ReadonlyArray<Zone>
-  viteContext?: ViteContext
 }
 
-export function buildStreamRenderer(
+export function createStreamRenderer(
   view: HTMLView,
-  options: StreamRendererOptions,
-): (store: Store) => ReadableStream {
+  options: StreamOptions = {},
+): HTMLStreamRenderer {
   const htmlRenderer = buildStringRenderer(view, { ...options, isStreaming: true })
 
   return (store) => {
@@ -71,15 +72,20 @@ function streamState(
   }
 }
 
+export function zone(view: HTMLView, options: ZoneOptions): Zone {
+  return new Zone(view, options)
+}
+
 export class Zone {
-  private buildHTMLString: (store: Store) => string
+  private buildHTMLString: HTMLStringRenderer
+  private activationTemplate: HTMLTemplate | undefined
 
   constructor(
     view: HTMLView,
-    private options: InternalZoneOptions,
+    private options: ZoneOptions,
   ) {
-    // just pass the vite context so we only generate the html
-    this.buildHTMLString = buildStringRenderer(view, { viteContext: options.viteContext })
+    // leave out the state manifest and activation scripts so we only generate the html
+    this.buildHTMLString = createStringRenderer(view)
   }
 
   useStream(registry: TokenRegistry, controller: ReadableStreamDefaultController): Promise<void> {
@@ -90,8 +96,11 @@ export class Zone {
 
     controller.enqueue(mountScript)
 
-    const activationTemplate = getActivationTemplate(this.options)
-    const activationString = stringForTemplate(getTokenRegistry(zoneStore), activationTemplate)
+    this.activationTemplate ??= getActivationTemplate({
+      ...this.options,
+      serverContext: getServerContext(),
+    })
+    const activationString = stringForTemplate(getTokenRegistry(zoneStore), this.activationTemplate)
     controller.enqueue(activationString)
 
     const stateManifest = this.options.stateManifest
@@ -106,12 +115,11 @@ export class Zone {
   }
 }
 
-export interface InternalZoneOptions {
+export interface ZoneOptions {
   stateManifest?: StateManifest
   activationScripts?: ReadonlyArray<string>
   store: State<Store>
   mountPoint: string
-  viteContext?: ViteContext
 }
 
 function streamUpdates(

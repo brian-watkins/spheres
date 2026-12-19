@@ -18,11 +18,11 @@ import {
   getTransformedResource,
   shouldTransformImport,
   TransformedResource,
-  ViteContext,
-} from "../viteContext.js"
+} from "../assetResources.js"
+import { ServerContext } from "../serverContext.js"
 
 export interface ActivationOptions {
-  viteContext?: ViteContext
+  serverContext?: ServerContext
   stateManifest?: StateManifest
   activationScripts?: ReadonlyArray<string>
 }
@@ -35,7 +35,7 @@ export function getActivationTemplate(options: ActivationOptions): HTMLTemplate 
   }
   if (options.activationScripts) {
     for (const scriptSrc of options.activationScripts) {
-      template = addTemplate(template, activationScriptTemplate(options.viteContext, scriptSrc))
+      template = addTemplate(template, activationScriptTemplate(options.serverContext, scriptSrc))
     }
   }
 
@@ -43,21 +43,21 @@ export function getActivationTemplate(options: ActivationOptions): HTMLTemplate 
 }
 
 function activationScriptTemplate(
-  viteContext: ViteContext | undefined,
+  serverContext: ServerContext | undefined,
   scriptSrc: string,
 ): HTMLTemplate {
-  if (!shouldTransformImport(viteContext)) {
+  if (!shouldTransformImport(serverContext)) {
     return templateFromString(`<script type="module" async src="${scriptSrc}"></script>`)
   }
 
-  const transformedResource = getTransformedResource(viteContext, "script", scriptSrc)
+  const transformedResource = getTransformedResource(serverContext, "script", scriptSrc)
 
   // Should this always be async?
   let template = templateFromString(
     `<script type="module" async src="${transformedResource.src}"></script>`,
   )
 
-  const extraResources = getExtraResources(viteContext, scriptSrc)
+  const extraResources = getExtraResources(serverContext, scriptSrc)
   for (const resource of extraResources) {
     template = addTemplate(template, templateForResource(resource))
   }

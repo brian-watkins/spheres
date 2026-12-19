@@ -1,22 +1,23 @@
 import { Stateful } from "../../../store/index.js"
 import { ElementConfig, ElementConfigSupport } from "../../../view/elementSupport.js"
 import { emptyTemplate, HTMLTemplate } from "../template.js"
-import { getTransformedResource, ViteContext } from "../viteContext.js"
+import { getTransformedResource } from "../assetResources.js"
+import { BuildContext } from "../serverContext.js"
 
 export function configureTransformedResourceAttribute(
   config: ElementConfig,
   name: string,
-  viteContext: ViteContext,
+  context: BuildContext,
   type: "script" | "stylesheet",
   value: string | Stateful<string>,
 ): void {
   if (typeof value === "function") {
     config.attribute(name, (get) => {
       const src = value(get) ?? ""
-      return getTransformedResource(viteContext, type, src).src
+      return getTransformedResource(context, type, src).src
     })
   } else {
-    config.attribute(name, getTransformedResource(viteContext, type, value).src)
+    config.attribute(name, getTransformedResource(context, type, value).src)
   }
 }
 

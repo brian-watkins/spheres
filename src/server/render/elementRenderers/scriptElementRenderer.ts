@@ -12,16 +12,17 @@ import {
   stringForTemplate,
   templateFromStateful,
 } from "../template.js"
-import { getExtraResources, shouldTransformImport, ViteContext } from "../viteContext.js"
+import { getExtraResources, shouldTransformImport } from "../assetResources.js"
+import { ServerContext } from "../serverContext.js"
 import { templateForResource } from "./activationElements.js"
 import { BaseElementRenderer, configureTransformedResourceAttribute } from "./elementRenderer.js"
 
 export class ScriptElementRenderer extends BaseElementRenderer {
   private configSupport: ScriptConfigSupport
 
-  constructor(private viteContext: ViteContext | undefined) {
+  constructor(private serverContext: ServerContext | undefined) {
     super()
-    this.configSupport = new ScriptConfigSupport(viteContext, new BasicElementConfigSupport())
+    this.configSupport = new ScriptConfigSupport(serverContext, new BasicElementConfigSupport())
   }
 
   getConfigSupport(): ElementConfigSupport | undefined {
@@ -29,12 +30,13 @@ export class ScriptElementRenderer extends BaseElementRenderer {
   }
 
   postTagTemplate(): HTMLTemplate {
-    if (this.configSupport.scriptSrc !== undefined && shouldTransformImport(this.viteContext)) {
+    const serverContext = this.serverContext
+    if (this.configSupport.scriptSrc !== undefined && shouldTransformImport(serverContext)) {
       const scriptSrc = this.configSupport.scriptSrc
       if (typeof scriptSrc === "function") {
         return templateFromStateful((registry) => {
           const src = runQuery(registry, scriptSrc) ?? ""
-          const extraResources = getExtraResources(this.viteContext!, src)
+          const extraResources = getExtraResources(serverContext, src)
           let template = emptyTemplate()
           for (const resource of extraResources) {
             template = addTemplate(template, templateForResource(resource))
@@ -43,7 +45,7 @@ export class ScriptElementRenderer extends BaseElementRenderer {
         })
       } else {
         let template = emptyTemplate()
-        const extraResources = getExtraResources(this.viteContext, scriptSrc)
+        const extraResources = getExtraResources(serverContext, scriptSrc)
         for (const resource of extraResources) {
           template = addTemplate(template, templateForResource(resource))
         }
@@ -59,14 +61,14 @@ class ScriptConfigSupport implements ElementConfigSupport {
   scriptSrc: string | Stateful<string> | undefined = undefined
 
   constructor(
-    private viteContext: ViteContext | undefined,
+    private serverContext: ServerContext | undefined,
     private next: ElementConfigSupport,
   ) {}
 
   configure(config: ElementConfig, name: string, args: Array<any>): void {
-    if (name === "src" && shouldTransformImport(this.viteContext)) {
+    if (name === "src" && shouldTransformImport(this.serverContext)) {
       this.scriptSrc = args[0]
-      configureTransformedResourceAttribute(config, name, this.viteContext, "script", args[0])
+      configureTransformedResourceAttribute(config, name, this.serverContext, "script", args[0])
     } else {
       this.next.configure(config, name, args)
     }

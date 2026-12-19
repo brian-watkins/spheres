@@ -11,7 +11,7 @@ import {
   matchStartIndicator,
 } from "../../view/render/fragmentHelpers.js"
 import { IdSequence } from "../../view/render/idSequence.js"
-import { ViteContext } from "./viteContext.js"
+import { getServerContext, ServerContext } from "./serverContext.js"
 import {
   AbstractViewRenderer,
   ElementDefinition,
@@ -50,28 +50,49 @@ import {
   ViewOverlayTokenRegistry,
 } from "./templateOverlayRegistry.js"
 
-export interface StringRendererOptions {
+export type HTMLStringRenderer = (store: Store) => string
+
+export interface RendererOptions {
   stateManifest?: StateManifest
   activationScripts?: ReadonlyArray<string>
-  viteContext?: ViteContext
+}
+
+export interface InternalRendererOptions extends RendererOptions {
   isStreaming?: boolean
+}
+
+interface TemplateOptions extends InternalRendererOptions {
+  serverContext: ServerContext | undefined
+}
+
+export function createStringRenderer(
+  view: HTMLView,
+  options: RendererOptions = {},
+): HTMLStringRenderer {
+  return buildStringRenderer(view, options)
 }
 
 export function buildStringRenderer(
   view: HTMLView,
-  options: StringRendererOptions,
-): (store: Store) => string {
-  const renderer = new StringRenderer(new HTMLMarkupSupport(), options, new IdSequence())
-  renderer.subview(view)
-
-  const template = renderer.hasBodyElement
-    ? renderer.getTemplate()
-    : addTemplate(renderer.getTemplate(), getActivationTemplate(options))
+  options: InternalRendererOptions,
+): HTMLStringRenderer {
+  let template: HTMLTemplate | undefined
 
   return (store) => {
+    template ??= buildTemplate(view, { ...options, serverContext: getServerContext() })
+
     store.dispatch(write(storeIdToken, store.id))
     return stringForTemplate(getTokenRegistry(store), template)
   }
+}
+
+function buildTemplate(view: HTMLView, options: TemplateOptions): HTMLTemplate {
+  const renderer = new StringRenderer(new HTMLMarkupSupport(), options, new IdSequence())
+  renderer.subview(view)
+
+  return renderer.hasBodyElement
+    ? renderer.getTemplate()
+    : addTemplate(renderer.getTemplate(), getActivationTemplate(options))
 }
 
 const ZERO_WIDTH_SPACE_ENTITY = "&#x200b;"
@@ -86,7 +107,7 @@ class StringRenderer extends AbstractViewRenderer {
 
   constructor(
     private elementSupport: ElementSupport,
-    private options: StringRendererOptions,
+    private options: TemplateOptions,
     private idSequence: IdSequence,
   ) {
     super()
@@ -120,20 +141,23 @@ class StringRenderer extends AbstractViewRenderer {
   private getElementRenderer(tag: string): ElementRenderer {
     switch (tag) {
       case "head":
-        return new HeadElementRenderer(this.options.viteContext, this.options.isStreaming ?? false)
+        return new HeadElementRenderer(
+          this.options.serverContext,
+          this.options.isStreaming ?? false,
+        )
       case "html":
         return new HtmlElementRenderer()
       case "body":
         this.hasBodyElement = true
         return new BodyElementRenderer(
-          this.options.viteContext,
+          this.options.serverContext,
           this.options.stateManifest,
           this.options.activationScripts,
         )
       case "script":
-        return new ScriptElementRenderer(this.options.viteContext)
+        return new ScriptElementRenderer(this.options.serverContext)
       case "link":
-        return new LinkElementRenderer(this.options.viteContext)
+        return new LinkElementRenderer(this.options.serverContext)
       default:
         return new BaseElementRenderer()
     }
@@ -293,7 +317,7 @@ class StringRenderer extends AbstractViewRenderer {
 
 function createStringTemplate(
   elementSupport: ElementSupport,
-  options: StringRendererOptions,
+  options: TemplateOptions,
   elementId: string,
 ): (view: ViewDefinition, selectorId: number) => HTMLTemplate {
   return (view, selectorId) => {

@@ -11,6 +11,7 @@ the client. It supports both one-shot string rendering and streaming as data bec
 | Render full HTML once on the server, then hydrate | `createStringRenderer` + `activateZone`           |
 | Stream HTML while data loads (suspense-like)      | `createStreamRenderer` + `activateZone`           |
 | Produce optimized production bundles              | `spheres/server` vite plugin                      |
+| Build or run the server without vite              | `setServerContext`                                |
 
 ## createStringRenderer
 
@@ -52,8 +53,8 @@ app.get("/", async (req, res) => {
 - **`stateManifest`** — tokens that need to travel from server to client. Spheres serializes their
   values into the HTML; `activateZone` reads them on the client so the client store starts with the
   same values.
-- **`activationScripts`** — client-side scripts to load. Paths here correspond to entry points built
-  by the spheres vite plugin.
+- **`activationScripts`** — client-side scripts to load. Paths here correspond to the client entry
+  points built by vite.
 
 ## createStreamRenderer
 
@@ -184,6 +185,43 @@ The plugin produces both client and server bundles:
 
 `client` and `server` each accept an optional `build` field for any vite `BuildEnvironmentOptions`.
 
+## Building the server without vite
+
+The vite plugin tells the renderers how to link to client assets. If the server is built by another
+tool (like `bun`), or runs directly from source, call `setServerContext` instead. The client must
+still be built with vite.
+
+```ts
+type ServerContext = { command: "serve" } | { command: "build"; manifest: Manifest; base?: string }
+
+function setServerContext(context: ServerContext): void
+```
+
+Call it in the server's entry point with the manifest from the vite client build:
+
+```ts
+// deploy/run.ts
+import { setServerContext } from "spheres/server"
+import manifest from "../dist/.vite/manifest.json" with { type: "json" }
+
+setServerContext({ command: "build", manifest })
+
+// ... start the server
+```
+
+- **`build`** — script, stylesheet, and activation script paths are replaced with the paths to the
+  built assets. `base` is added to the front of each path and defaults to `/`. It should match the
+  `base` used for the client build.
+- **`serve`** — adds the vite client to the `head` for HMR and leaves asset paths as written. Use it
+  only when a vite dev server handles requests at the same origin as the page.
+- With no context, asset paths are left as written and the vite client is not added.
+
+Build the client before the server so that the manifest exists. The spheres plugin always writes it;
+otherwise set `build.manifest` to `true` in the vite config.
+
+There's no need to call `setServerContext` when the vite plugin builds or serves the server, since
+the plugin calls it. If the app calls it as well, the app's context is used.
+
 ## Things to get right
 
 - Server renderer: create it **once**, reuse per request with a new store. Creating it per request
@@ -192,6 +230,9 @@ The plugin produces both client and server bundles:
 - The client's `stateManifest` must be identical to the server's — same keys, same tokens.
 - `activationScripts` paths and client `entries` keys must line up so the vite plugin can wire them
   together.
+- Without the vite plugin, call `setServerContext` before the first render. Each renderer and zone
+  keeps the context from its first render. If the call is missing there is no error, but pages link
+  to source files instead of built assets.
 - Only activate regions that need interactivity — unactivated HTML remains static and costs nothing
   at runtime.
 - For streaming, don't `await` data in `init` — kick off async work inside `init` and let the

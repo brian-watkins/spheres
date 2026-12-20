@@ -15,7 +15,7 @@ import {
   useContainerHooks,
   WriteHookActions,
 } from "../../store/store.js"
-import { GetState, getStateHandler, State, TokenRegistry } from "../../store/tokenRegistry.js"
+import { GetState, runQuery, State, TokenRegistry } from "../../store/tokenRegistry.js"
 import { HTMLView } from "../../view/index.js"
 import { getActivationTemplate } from "./elementRenderers/activationElements.js"
 import { serializeForScript } from "./htmlEscaping.js"
@@ -89,7 +89,7 @@ export class Zone {
   }
 
   useStream(registry: TokenRegistry, controller: ReadableStreamDefaultController): Promise<void> {
-    const zoneStore: Store = this.options.store[getStateHandler](registry).getValue()
+    const zoneStore = runQuery(registry, (get) => get(this.options.store))
     const mountPoint = serializeForScript(this.options.mountPoint)
     const initialHtml = serializeForScript(this.buildHTMLString(zoneStore))
 
@@ -104,12 +104,8 @@ export class Zone {
     const activationString = stringForTemplate(getTokenRegistry(zoneStore), this.activationTemplate)
     controller.enqueue(activationString)
 
-    const stateManifest = this.options.stateManifest
-    if (stateManifest) {
-      const stateStream = new SpheresStateStream(controller)
-      for (const key in stateManifest) {
-        streamUpdates(zoneStore, key, stateManifest![key], stateStream)
-      }
+    if (this.options.stateManifest) {
+      streamState(zoneStore, this.options.stateManifest, controller)
     }
 
     return zoneStore.initialized

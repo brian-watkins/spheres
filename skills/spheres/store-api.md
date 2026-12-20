@@ -14,7 +14,7 @@ State management that separates application logic (rules over state tokens) from
 ## GetState
 
 ```ts
-type GetState = <T, M>(state: State<T, M>) => T
+type GetState = <T>(state: State<T>) => T
 ```
 
 A function that reads a token's current value. Only available inside reactive contexts: `derived`
@@ -99,11 +99,11 @@ interface SuppliedStateInitializer<T> {
   initialValue: T
   reconciler?: Reconciler<T>
 }
-function supplied<T, M = any, E = any>(init: SuppliedStateInitializer<T>): SuppliedState<T, M, E>
+function supplied<T, E = any>(init: SuppliedStateInitializer<T>): SuppliedState<T, E>
 ```
 
 Read-only values provided by the storage system. The `initialValue` is used until the storage system
-supplies another. Set `M`/`E` generics to type the meta state.
+supplies another. Set the `E` generic to type the error reason in the meta state.
 
 `meta(supplied)` accesses the supplied state's `Meta` token.
 
@@ -328,11 +328,11 @@ interface WriteHookActions<T, M, E> {
   current: T
 }
 interface ContainerHooks<T, M, E = unknown> {
-  onWrite?(message: M, actions: WriteHookActions<T, M, E>): void
+  onWrite(message: M, actions: WriteHookActions<T, M, E>): void
 }
 function useContainerHooks<T, M, E>(
   store: Store,
-  container: Container<T, M>,
+  container: Container<T, M, E> | StateTokenHandle<Container<T, M, E>>,
   hooks: ContainerHooks<T, M, E>,
 ): void
 ```
@@ -349,8 +349,8 @@ interface CommandInitializer<M> {
 function command<M>(init?: CommandInitializer<M>): Command<M>
 
 interface CommandActions {
-  get<T, M>(state: State<T, M>): T
-  supply<T, M, E>(state: SuppliedState<T, M, E>, value: T): void
+  get<T>(state: State<T>): T
+  supply<T>(state: PublishableState<T>, value: T): void
   dispatch(message: StoreMessage): void
 }
 interface CommandManager<M> {

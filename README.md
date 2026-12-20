@@ -12,7 +12,7 @@ Or use the spheres [skill](./skills/spheres/SKILL.md) with your favorite agent.
 Here's a simple counter app:
 
 ```
-import { renderToDOM } from "spheres/view";
+import { HTMLBuilder, renderToDOM } from "spheres/view";
 import { container, update, createStore } from "spheres/store";
 
 const clickCount = container({ initialValue: 0 })
@@ -31,7 +31,7 @@ function counter (root: HTMLBuilder) {
   })
 }
 
-renderToDOM(createStore(), document.getElementById("app"), counter)
+renderToDOM(createStore(), document.getElementById("app")!, counter)
 ```
 
 Find [more examples here](https://github.com/brian-watkins/spheres/tree/main/examples).

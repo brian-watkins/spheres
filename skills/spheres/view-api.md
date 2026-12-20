@@ -9,7 +9,7 @@ props, no hooks — only functions and state tokens.
 ```ts
 type HTMLView = (root: HTMLBuilder) => void
 type SVGView = (root: SVGBuilder) => void
-type Stateful<T> = (get: GetState) => T | undefined
+type Stateful<T> = (get: GetState) => T
 ```
 
 An element's configuration function receives a `ConfigurableElement` with two properties:

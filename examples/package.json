@@ -14,7 +14,7 @@
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
     "luxon": "^3.4.0",
-    "spheres": "^0.32.6"
+    "spheres": "^0.33.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

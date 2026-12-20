@@ -1,5 +1,22 @@
 # spheres
 
+## 0.33.0
+
+### Minor Changes
+
+- 63c760d: Collections defined in a view function are garbage collected when the view is unmounted.
+- ad5a06c: Streaming zones works with a content security policy that blocks inline scripts.
+- 6be99b8: Removed "value" concept. Containers can create "cells" for independently subscribable
+  state via "this.cell('my-state')"
+
+### Patch Changes
+
+- c6e5141: Streamed zone html is properly escaped to avoid potential script execution
+- 6636d9e: Streaming now works for pages without a head element.
+- 05a62d2: Allow non-vite server builds to set the vite manifest for use in SSR
+- cc86d58: Access state nested within state via the 'at' method on Containers, DerivedState, and
+  SuppliedState
+
 ## 0.32.6
 
 ### Patch Changes

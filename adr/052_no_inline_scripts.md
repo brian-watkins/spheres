@@ -1,4 +1,4 @@
-# Markers for Streamed State
+# Streaming without Inline Scripts
 
 When streaming, the server sends state to the client as it becomes available. Each chunk of state is
 a `script` tag of type `application/json` that is added to the end of the page. Once a zone has been

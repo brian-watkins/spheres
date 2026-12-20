@@ -9,8 +9,11 @@ export function zone(store: State<Store>, view: HTMLView): HTMLView {
   const renderZone = createStringRenderer(view)
 
   return (root) => {
-    const renderer = root as unknown as StringRenderer
-    renderer.appendToTemplate(
+    if (!(root instanceof StringRenderer)) {
+      throw new Error("A zone can only be used in a view rendered on the server")
+    }
+
+    root.appendToTemplate(
       templateFromStateful((registry) => renderZone(runQuery(registry, (get) => get(store)))),
     )
   }

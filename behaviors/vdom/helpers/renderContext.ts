@@ -17,7 +17,7 @@ import {
   write,
 } from "@store/index.js"
 import { createStringRenderer } from "@server/index"
-import { activateView, activateZone, prepareForStreaming, StreamingAppWindow } from "@view/activate"
+import { activateView, activateZone } from "@view/activate"
 import { DOMChangeRecord, structureChangeRecord, textChangeRecord } from "./changeRecords"
 import { SerializedState } from "@store/serialize"
 import { usePage } from "best-behavior/page"
@@ -76,18 +76,15 @@ export class RenderApp<T> {
     document.body.setHTMLUnsafe(this.ssrHtmlString)
   }
 
-  initStream() {
-    prepareForStreaming()
-  }
-
-  streamState(chunkId: string, state: SerializedState) {
+  streamState(state: SerializedState) {
     const script = document.createElement("script")
-    script.setAttribute("data-spheres-store", this.store.id)
-    script.setAttribute("data-spheres-stream", chunkId)
     script.setAttribute("type", "application/json")
     script.appendChild(document.createTextNode(JSON.stringify(state)))
     document.body.appendChild(script)
-    window._spheres_deserialize(this.store.id, chunkId)
+
+    const marker = document.createElement("template")
+    marker.setAttribute("data-spheres-chunk", this.store.id)
+    document.body.appendChild(marker)
   }
 
   activateSSRZone(view: HTMLView, stateManifest: StateManifest) {
@@ -152,7 +149,7 @@ export function renderContext<T = undefined>(): Context<RenderApp<T>> {
   }
 }
 
-interface TestAppWindow extends StreamingAppWindow {
+interface TestAppWindow extends Window {
   _testApp: RenderApp<any> | undefined
 }
 

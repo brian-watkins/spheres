@@ -57,24 +57,13 @@ export interface RendererOptions {
   activationScripts?: ReadonlyArray<string>
 }
 
-export interface InternalRendererOptions extends RendererOptions {
-  isStreaming?: boolean
-}
-
-interface TemplateOptions extends InternalRendererOptions {
+interface TemplateOptions extends RendererOptions {
   serverContext: ServerContext | undefined
 }
 
 export function createStringRenderer(
   view: HTMLView,
   options: RendererOptions = {},
-): HTMLStringRenderer {
-  return buildStringRenderer(view, options)
-}
-
-export function buildStringRenderer(
-  view: HTMLView,
-  options: InternalRendererOptions,
 ): HTMLStringRenderer {
   let template: HTMLTemplate | undefined
 
@@ -141,10 +130,7 @@ class StringRenderer extends AbstractViewRenderer {
   private getElementRenderer(tag: string): ElementRenderer {
     switch (tag) {
       case "head":
-        return new HeadElementRenderer(
-          this.options.serverContext,
-          this.options.isStreaming ?? false,
-        )
+        return new HeadElementRenderer(this.options.serverContext)
       case "html":
         return new HtmlElementRenderer()
       case "body":

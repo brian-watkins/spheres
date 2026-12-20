@@ -19,7 +19,7 @@ import { GetState, getStateHandler, State, TokenRegistry } from "../../store/tok
 import { HTMLView } from "../../view/index.js"
 import { getActivationTemplate } from "./elementRenderers/activationElements.js"
 import { serializeForScript } from "./htmlEscaping.js"
-import { buildStringRenderer, createStringRenderer, HTMLStringRenderer } from "./stringRenderer.js"
+import { createStringRenderer, HTMLStringRenderer } from "./stringRenderer.js"
 import { getServerContext } from "./serverContext.js"
 import { HTMLTemplate, stringForTemplate } from "./template.js"
 
@@ -35,7 +35,7 @@ export function createStreamRenderer(
   view: HTMLView,
   options: StreamOptions = {},
 ): HTMLStreamRenderer {
-  const htmlRenderer = buildStringRenderer(view, { ...options, isStreaming: true })
+  const htmlRenderer = createStringRenderer(view, options)
 
   return (store) => {
     const initialHTML = htmlRenderer(store)
@@ -138,22 +138,19 @@ function streamUpdates(
 }
 
 class SpheresStateStream {
-  private chunkCount: number = 0
-
   constructor(private controller: ReadableStreamDefaultController) {}
 
   enqueueState(store: Store, state: SerializedState) {
-    const chunkId = `${this.chunkCount++}`
-    this.controller.enqueue(this.scriptTag(store.id, chunkId, state))
-    this.controller.enqueue(this.markerTag(store.id, chunkId))
+    this.controller.enqueue(this.scriptTag(state))
+    this.controller.enqueue(this.markerTag(store.id))
   }
 
-  private scriptTag(storeId: string, chunkId: string, data: SerializedState): string {
-    return `<script type="application/json" data-spheres-store="${storeId}" data-spheres-stream="${chunkId}">${serializeForScript(data)}</script>`
+  private scriptTag(data: SerializedState): string {
+    return `<script type="application/json">${serializeForScript(data)}</script>`
   }
 
-  private markerTag(storeId: string, chunkId: string): string {
-    return `<script>window._spheres_deserialize("${storeId}", "${chunkId}");</script>`
+  private markerTag(storeId: string): string {
+    return `<template data-spheres-chunk="${storeId}"></template>`
   }
 }
 

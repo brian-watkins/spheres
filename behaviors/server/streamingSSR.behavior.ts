@@ -104,6 +104,48 @@ export default behavior("ssr with streaming data", [
     }),
 
   example(ssrTestAppContext())
+    .description("streaming a page without a head element")
+    .script({
+      suppose: [
+        fact("the app is loaded in the browser", async (context) => {
+          context.server.setStreamingSSRApp({
+            view: "./behaviors/server/fixtures/ssrApp/streamingWithoutHead/server.ts",
+          })
+          await context.browser.loadApp()
+        }),
+      ],
+      observe: [
+        effect("the streamed value is displayed", async (context) => {
+          await expect(
+            context.browser.display.select("[data-count]").text(),
+            resolvesTo("The count is 27"),
+          )
+        }),
+      ],
+    }),
+
+  example(ssrTestAppContext())
+    .description("streamed state arrives in parts")
+    .script({
+      suppose: [
+        fact("the app is loaded in the browser", async (context) => {
+          context.server.setStreamingSSRApp({
+            view: "./behaviors/server/fixtures/ssrApp/streamingSplitChunks/server.ts",
+          })
+          await context.browser.loadApp()
+        }),
+      ],
+      observe: [
+        effect("the streamed value is displayed once it is complete", async (context) => {
+          await expect(
+            context.browser.display.select("[data-count]").text(),
+            resolvesTo("The count is 27"),
+          )
+        }),
+      ],
+    }),
+
+  example(ssrTestAppContext())
     .description("streaming multiple zones")
     .script({
       suppose: [

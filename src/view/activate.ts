@@ -43,46 +43,31 @@ export interface ActivatedZone {
   store: Store
 }
 
-export interface StreamingAppWindow extends Window {
-  _spheres_register_streaming_store: (
-    storeId: string,
-    deserializer: (data: SerializedState) => void,
-  ) => void
-  _spheres_deserialize: (storeId: string, chunkId: string) => void
-}
+// Streamed state arrives as a script tag with the data, followed by a marker. The browser may add the
+// script tag to the page before all of its content has arrived, but once the marker has been added,
+// the data must be complete.
+function onStreamedState(storeId: string, handler: (data: SerializedState) => void): () => void {
+  const markerSelector = `template[data-spheres-chunk="${storeId}"]`
 
-declare let window: StreamingAppWindow
+  const handleMarker = (marker: Element) => {
+    handler(JSON.parse(marker.previousElementSibling!.textContent))
+  }
 
-export function prepareForStreaming() {
-  const spheres_deserializers = new Map<string, (data: SerializedState) => void>()
-  const spheres_deserializer_queue = new Map<string, Array<string>>()
-
-  window._spheres_register_streaming_store = (
-    storeId: string,
-    deserializer: (data: SerializedState) => void,
-  ) => {
-    spheres_deserializers.set(storeId, deserializer)
-    const chunks = spheres_deserializer_queue.get(storeId) ?? []
-    for (const chunk of chunks) {
-      window._spheres_deserialize(storeId, chunk)
+  const handleRecords = (records: Array<MutationRecord>) => {
+    for (const node of records.flatMap((record) => Array.from(record.addedNodes))) {
+      if (node instanceof Element && node.matches(markerSelector)) handleMarker(node)
     }
   }
 
-  window._spheres_deserialize = (storeId: string, chunkId: string) => {
-    const dataTag = document.querySelector(
-      `script[data-spheres-store="${storeId}"][data-spheres-stream="${chunkId}"]`,
-    )
-    if (dataTag === null) return
+  // handle any data that arrived before activation
+  document.querySelectorAll(markerSelector).forEach(handleMarker)
 
-    const deserializer = spheres_deserializers.get(storeId)
-    if (deserializer === undefined) {
-      const queue = spheres_deserializer_queue.get(storeId) ?? []
-      queue.push(chunkId)
-      spheres_deserializer_queue.set(storeId, queue)
-      return
-    }
+  const observer = new MutationObserver(handleRecords)
+  observer.observe(document.body, { childList: true })
 
-    deserializer(JSON.parse(dataTag.textContent))
+  return () => {
+    handleRecords(observer.takeRecords())
+    observer.disconnect()
   }
 }
 
@@ -101,11 +86,14 @@ export function activateZone(options: ActivationOptions): Promise<ActivatedZone>
         activateView(store, el, view)
       })
 
-      if (stateManifest !== undefined) {
-        deserializeStreamedState(store, stateManifest, actions)
-      }
+      const stopStreaming =
+        stateManifest !== undefined
+          ? deserializeStreamedState(store, stateManifest, actions)
+          : undefined
 
-      return waitForDocumentLoaded()
+      await waitForDocumentLoaded()
+
+      stopStreaming?.()
     },
   })
 
@@ -132,10 +120,8 @@ function deserializeStreamedState(
   store: Store,
   stateManifest: StateManifest,
   actions: StoreInitializerActions,
-) {
-  if (!window._spheres_register_streaming_store) return
-
-  window._spheres_register_streaming_store(store.id, (state: SerializedState) => {
+): () => void {
+  return onStreamedState(store.id, (state) => {
     deserializeState(store, stateManifest, actions, state)
   })
 }

@@ -14,14 +14,11 @@ export default behavior("streaming state", [
         fact("there is server side rendered html", (context) => {
           context.loadServerSideRenderedHtml(testView)
         }),
-        fact("the view is prepared for streaming", (context) => {
-          context.initStream()
-        }),
       ],
       perform: [
         step("some data is streamed", (context) => {
-          context.streamState("1", serializedValue("stuff", ["cats", "bowling shoes"]))
-          context.streamState("2", serializedValue("name", "Mr. Cool"))
+          context.streamState(serializedValue("stuff", ["cats", "bowling shoes"]))
+          context.streamState(serializedValue("name", "Mr. Cool"))
         }),
         step("the zone is activated", (context) => {
           context.activateSSRZone(testView, { stuff, name })

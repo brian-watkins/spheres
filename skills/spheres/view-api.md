@@ -256,8 +256,7 @@ How it renders:
 - **Server (`createStringRenderer`, `createStreamRenderer`)** — the shadow root is emitted as
   declarative shadow DOM: a `<template shadowrootmode="...">` as the element's first child. The
   browser's parser turns it into a real shadow root, and `activateZone` wires up effects inside it.
-  Streamed zones are mounted with `setHTMLUnsafe`, so declarative shadow roots in streamed zone
-  content work too.
+  This includes content inside a zone, since its HTML is rendered in place on the page.
 
 Shadow root content is built like any other view: stateful text and attributes and event handlers
 (which return messages as usual) all work inside it. State isn't blocked by the shadow boundary, so

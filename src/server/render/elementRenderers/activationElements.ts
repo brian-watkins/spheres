@@ -1,4 +1,4 @@
-import { container, meta } from "../../../store/index.js"
+import { meta } from "../../../store/index.js"
 import {
   serializedValue,
   serializedMeta,
@@ -9,6 +9,7 @@ import {
   addTemplate,
   emptyTemplate,
   HTMLTemplate,
+  storeIdToken,
   templateFromString,
   toStatefulString,
 } from "../template.js"
@@ -75,8 +76,6 @@ export function templateForResource(resource: TransformedResource): HTMLTemplate
       return templateFromString(`<link rel="stylesheet" href="${resource.src}"></link>`)
   }
 }
-
-export const storeIdToken = container({ name: "store-id", initialValue: "" })
 
 function storeDataTemplate(stateManifest: StateManifest): HTMLTemplate {
   return {

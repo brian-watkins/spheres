@@ -7,13 +7,16 @@ import { message } from "./state"
 const zoneStore = container({ initialValue: createStore({ id: "untrusted-zone-store" }) })
 
 const streamRenderer = createStreamRenderer(page, {
-  zones: [zone(zoneView, { store: zoneStore, mountPoint: `[data-zone="untrusted"]` })],
+  zones: [{ store: zoneStore }],
 })
 
 function page(root: HTMLBuilder) {
   root.html((el) => {
     el.children.body((el) => {
-      el.children.div((el) => el.config.dataAttribute("zone", "untrusted"))
+      el.children.div((el) => {
+        el.config.dataAttribute("zone", "untrusted")
+        el.children.subview(zone(zoneStore, zoneView))
+      })
     })
   })
 }

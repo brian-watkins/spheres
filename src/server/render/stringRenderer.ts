@@ -1,5 +1,4 @@
-import { Stateful, StateManifest, Store, write } from "../../store/index.js"
-import { getTokenRegistry } from "../../store/store.js"
+import { Stateful, StateManifest, Store } from "../../store/index.js"
 import { GetState, isStateful, runQuery } from "../../store/tokenRegistry.js"
 import { voidElements } from "../../view/elementData.js"
 import { HTMLBuilder, HTMLView } from "../../view/index.js"
@@ -26,7 +25,8 @@ import {
   addTemplate,
   emptyTemplate,
   HTMLTemplate,
-  stringForTemplate,
+  renderWithStore,
+  renderWithRegistry,
   templateFromStateful,
   templateFromString,
   toStatefulString,
@@ -37,7 +37,7 @@ import { HtmlElementRenderer } from "./elementRenderers/htmlElementRenderer.js"
 import { BodyElementRenderer } from "./elementRenderers/bodyElementRenderer.js"
 import { BaseElementRenderer, ElementRenderer } from "./elementRenderers/elementRenderer.js"
 import { ScriptElementRenderer } from "./elementRenderers/scriptElementRenderer.js"
-import { getActivationTemplate, storeIdToken } from "./elementRenderers/activationElements.js"
+import { getActivationTemplate } from "./elementRenderers/activationElements.js"
 import { LinkElementRenderer } from "./elementRenderers/linkElementRenderer.js"
 import { ShadowRootTemplateRenderer } from "./elementRenderers/shadowRootTemplateRenderer.js"
 import {
@@ -70,8 +70,7 @@ export function createStringRenderer(
   return (store) => {
     template ??= buildTemplate(view, { ...options, serverContext: getServerContext() })
 
-    store.dispatch(write(storeIdToken, store.id))
-    return stringForTemplate(getTokenRegistry(store), template)
+    return renderWithStore(store, template)
   }
 }
 
@@ -89,7 +88,7 @@ const ZERO_WIDTH_SPACE_CHARACTER = "\u200b"
 
 const rawTextElements = new Set(["script", "style"])
 
-class StringRenderer extends AbstractViewRenderer {
+export class StringRenderer extends AbstractViewRenderer {
   hasBodyElement: boolean = false
 
   private _template: HTMLTemplate = emptyTemplate()
@@ -106,7 +105,7 @@ class StringRenderer extends AbstractViewRenderer {
     return this._template
   }
 
-  private appendToTemplate(next: HTMLTemplate) {
+  appendToTemplate(next: HTMLTemplate) {
     this._template = addTemplate(this._template, next)
   }
 
@@ -255,7 +254,7 @@ class StringRenderer extends AbstractViewRenderer {
               listData[i],
               i,
             )
-            html += stringForTemplate(overlayRegistry, renderer.getTemplate())
+            html += renderWithRegistry(overlayRegistry, renderer.getTemplate())
           }
           return html
         },
@@ -287,7 +286,7 @@ class StringRenderer extends AbstractViewRenderer {
             }
             case "view": {
               const templateContext = selection.templateContext()
-              return stringForTemplate(
+              return renderWithRegistry(
                 new ViewOverlayTokenRegistry(registry, templateContext.origin),
                 templateContext.template,
               )

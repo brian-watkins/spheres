@@ -24,7 +24,16 @@ some problems:
 - A strict content security policy would block the inline scripts.
 - We needed to add functions to the `window`.
 
+Streaming a _zone_ also depended on an inline script. The main page was rendered with an empty
+element, or some loading message, at the place where the zone should go. Then the server sent a
+script that found this mount point with a selector and called `setHTMLUnsafe` with the HTML for the
+zone. So, a strict content security policy would block this script too, and the zone would never
+appear. It also meant that we had to embed HTML within a JavaScript string within a `script` tag,
+which is difficult to escape properly.
+
 ## Decision
+
+### Streaming state
 
 We will go back to using a `MutationObserver`, but we will send a marker after each chunk so that we
 know when the chunk is complete:
@@ -55,6 +64,29 @@ We use a `template` element for the marker because it isn't displayed, it's allo
 This means that all the code for handling streamed state is now part of the client bundle and there
 is nothing we need to add to the `HEAD` element.
 
+### Rendering zones
+
+We will render the HTML for a zone in place, as part of the main page. When the zone was streamed,
+its HTML was generated immediately after the HTML for the main page, using whatever state was in the
+zone's store at that moment. So there was no benefit to sending it separately.
+
+To do this, we split rendering a zone from streaming a zone:
+
+```ts
+// in the view for the page
+el.children.subview(zone(zoneStore, zoneView))
+
+// when creating the stream renderer
+createStreamRenderer(page, {
+  zones: [{ store: zoneStore, stateManifest: { count }, activationScripts: ["./activate.ts"] }],
+})
+```
+
+The `zone` function returns a view that gets the zone's store from the root store and uses it to
+render the HTML. The `zones` option describes the state and activation scripts to stream for each
+zone. The token for the zone's store connects the two. We no longer need a mount point, and nothing
+changes about how a zone is activated on the client.
+
 ## Alternatives
 
 - _Store the source of the script as a string._ This would avoid calling `toString` but it's hard to
@@ -71,13 +103,26 @@ is nothing we need to add to the `HEAD` element.
   might remove them.
 - _Use an empty `script` tag as the marker._ This would work but it's confusing to have two JSON
   `script` tags for each chunk where one is always empty.
+- _Use a nonce or a hash to allow the inline scripts._ A hash must be known when the headers are
+  sent, which is before we know the content of the script. A nonce must be unique for each response,
+  so it would need to be passed to the renderer, and it makes it harder to cache the page.
+- _Render the zone on the client._ The client could render the zone's view at some mount point once
+  the activation script loads. But then nothing would be displayed for the zone until that happens.
+- _Send the zone's HTML in a `template` tag and have the client move it into place._ This has the
+  same problem, since the HTML would not be displayed until the client code loads.
 
 ## Consequences
 
 - Pages can stream state without a `HEAD` element.
-- Streaming state works with a content security policy that blocks inline scripts. However,
-  streaming _zones_ does not since we still use an inline script to add the HTML for a zone to the
-  page.
+- Streaming state and zones works with a content security policy that blocks inline scripts.
+- The HTML for a zone is displayed before any JavaScript loads, and the browser handles any
+  declarative shadow roots as it parses the page.
+- The store for a zone must be available when the main page is rendered. This was already the case,
+  and the data in that store can still arrive later.
+- The `zone` function only works with views rendered on the server. A zone should be in a part of
+  the page that is not itself activated, since the enclosing view would be activated with a
+  different store and element ids are only unique within a zone.
+- The page and the `zones` option must agree. A zone that isn't listed there is just static HTML.
 - We only observe the direct children of the `body` element. This is where the browser adds anything
   that arrives after the closing `html` tag, and it means that we aren't notified about changes
   within a view.

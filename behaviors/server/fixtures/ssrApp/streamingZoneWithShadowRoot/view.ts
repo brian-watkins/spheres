@@ -3,25 +3,6 @@ import { HTMLBuilder } from "@view/index.js"
 
 export const clicks = container({ initialValue: 0 })
 
-export function page(root: HTMLBuilder) {
-  root.html((el) => {
-    el.children
-      .head((el) => {
-        el.children.link((el) => {
-          el.config.rel("icon").href("data:,")
-        })
-      })
-      .body((el) => {
-        el.children.main((el) => {
-          el.children.div((el) => {
-            el.config.dataAttribute("zone", "shadow")
-            el.children.h2((el) => el.children.textNode("Loading ..."))
-          })
-        })
-      })
-  })
-}
-
 export function zoneView(root: HTMLBuilder) {
   root.div((el) => {
     el.children

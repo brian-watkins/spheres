@@ -63,14 +63,12 @@ interface ZoneOptions {
   stateManifest?: StateManifest
   activationScripts?: ReadonlyArray<string>
   store: State<Store>
-  mountPoint: string
 }
-function zone(view: HTMLView, options: ZoneOptions): Zone
 
 interface StreamOptions {
   stateManifest?: StateManifest
   activationScripts?: ReadonlyArray<string>
-  zones?: ReadonlyArray<Zone>
+  zones?: ReadonlyArray<ZoneOptions>
 }
 
 type HTMLStreamRenderer = (store: Store) => ReadableStream
@@ -105,9 +103,80 @@ app.get("/", (req, res) => {
 
 ### Zones (multi-store streaming)
 
-For advanced cases with multiple stores, pass `zones` to `createStreamRenderer`. Each
-`zone(view, { store, mountPoint, ... })` describes a subtree backed by its own store. The root store
-must expose each zone's store via a token passed as `store: State<Store>`.
+```ts
+function zone(store: State<Store>, view: HTMLView): HTMLView
+```
+
+For advanced cases with multiple stores, a page can contain zones: parts of the page that are each
+backed by their own store. The root store holds each zone's store, so a zone is identified by the
+token for its store. There are two parts to set up:
+
+- Use `zone(store, view)` as a `subview` to render the zone's HTML in place on the page.
+- List the zone in the `zones` option of `createStreamRenderer` to stream its state and load its
+  activation scripts.
+
+```ts
+// src/page.ts (server only)
+import { zone } from "spheres/server"
+import { createStore, supplied } from "spheres/store"
+import { HTMLBuilder } from "spheres/view"
+import { cartView } from "./cart"
+
+export const cartStore = supplied({ initialValue: createStore() })
+
+export function page(root: HTMLBuilder) {
+  root.html((el) => {
+    el.children.body((el) => {
+      el.children.div((el) => {
+        el.config.id("cart")
+        el.children.subview(zone(cartStore, cartView))
+      })
+    })
+  })
+}
+
+// src/server.ts
+const stream = createStreamRenderer(page, {
+  zones: [
+    {
+      store: cartStore,
+      stateManifest: { items: cartItems },
+      activationScripts: ["./src/activateCart.ts"],
+    },
+  ],
+})
+
+const rootStore = createStore({
+  init: async ({ supply }) => {
+    supply(cartStore, createStore({ id: "cart", init: loadCart }))
+  },
+})
+
+// src/activateCart.ts (client)
+activateZone({
+  storeId: "cart",
+  stateManifest: { items: cartItems },
+  setupView: (activate) => {
+    activate(document.getElementById("cart")!, cartView)
+  },
+})
+```
+
+- Make each zone the only child of its container element, since the container is what you activate.
+- Give each zone's store an `id` and pass the same value as `storeId` to `activateZone`.
+- Give each zone its own activation script.
+- Supply the zone's store before the page is rendered, i.e. before any `await` in the root store's
+  `init`. The data inside the zone's store can arrive later.
+- Only use `zone` in views rendered on the server, and in parts of the page that are not themselves
+  activated.
+- A zone that is not listed in `zones` is rendered as static HTML.
+
+### Content security policy
+
+Spheres does not add inline scripts that need to be executed, so server-rendered and streamed pages
+work with a policy like `script-src 'self'`, as long as the policy allows the origin that serves the
+activation scripts. State is sent in `script` tags of type `application/json`, which the browser
+treats as data.
 
 ## activateZone (client)
 

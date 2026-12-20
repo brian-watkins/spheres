@@ -9,7 +9,7 @@ import {
   addTemplate,
   emptyTemplate,
   HTMLTemplate,
-  stringForTemplate,
+  renderWithRegistry,
   templateFromStateful,
 } from "../template.js"
 import { getExtraResources, shouldTransformImport } from "../assetResources.js"
@@ -41,7 +41,7 @@ export class ScriptElementRenderer extends BaseElementRenderer {
           for (const resource of extraResources) {
             template = addTemplate(template, templateForResource(resource))
           }
-          return stringForTemplate(registry, template)
+          return renderWithRegistry(registry, template)
         })
       } else {
         let template = emptyTemplate()

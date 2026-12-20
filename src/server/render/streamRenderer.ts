@@ -19,16 +19,22 @@ import { GetState, runQuery, State, TokenRegistry } from "../../store/tokenRegis
 import { HTMLView } from "../../view/index.js"
 import { getActivationTemplate } from "./elementRenderers/activationElements.js"
 import { serializeForScript } from "./htmlEscaping.js"
-import { createStringRenderer, HTMLStringRenderer } from "./stringRenderer.js"
+import { createStringRenderer } from "./stringRenderer.js"
 import { getServerContext } from "./serverContext.js"
-import { HTMLTemplate, stringForTemplate } from "./template.js"
+import { HTMLTemplate, renderWithStore } from "./template.js"
 
 export type HTMLStreamRenderer = (store: Store) => ReadableStream
 
 export interface StreamOptions {
   stateManifest?: StateManifest
   activationScripts?: ReadonlyArray<string>
-  zones?: ReadonlyArray<Zone>
+  zones?: ReadonlyArray<ZoneOptions>
+}
+
+export interface ZoneOptions {
+  stateManifest?: StateManifest
+  activationScripts?: ReadonlyArray<string>
+  store: State<Store>
 }
 
 export function createStreamRenderer(
@@ -36,6 +42,7 @@ export function createStreamRenderer(
   options: StreamOptions = {},
 ): HTMLStreamRenderer {
   const htmlRenderer = createStringRenderer(view, options)
+  const zones = (options.zones ?? []).map((zone) => new ZoneStreamer(zone))
 
   return (store) => {
     const initialHTML = htmlRenderer(store)
@@ -49,9 +56,7 @@ export function createStreamRenderer(
           streamState(store, options.stateManifest, controller)
         }
 
-        const zoneStreams = options.zones
-          ? options.zones.map((zone) => zone.useStream(registry, controller))
-          : []
+        const zoneStreams = zones.map((zone) => zone.useStream(registry, controller))
 
         Promise.all([store.initialized, ...zoneStreams]).then(() => {
           controller.close()
@@ -72,37 +77,19 @@ function streamState(
   }
 }
 
-export function zone(view: HTMLView, options: ZoneOptions): Zone {
-  return new Zone(view, options)
-}
-
-export class Zone {
-  private buildHTMLString: HTMLStringRenderer
+class ZoneStreamer {
   private activationTemplate: HTMLTemplate | undefined
 
-  constructor(
-    view: HTMLView,
-    private options: ZoneOptions,
-  ) {
-    // leave out the state manifest and activation scripts so we only generate the html
-    this.buildHTMLString = createStringRenderer(view)
-  }
+  constructor(private options: ZoneOptions) {}
 
   useStream(registry: TokenRegistry, controller: ReadableStreamDefaultController): Promise<void> {
     const zoneStore = runQuery(registry, (get) => get(this.options.store))
-    const mountPoint = serializeForScript(this.options.mountPoint)
-    const initialHtml = serializeForScript(this.buildHTMLString(zoneStore))
-
-    const mountScript = `<script>document.querySelector(${mountPoint}).setHTMLUnsafe(${initialHtml});</script>`
-
-    controller.enqueue(mountScript)
 
     this.activationTemplate ??= getActivationTemplate({
       ...this.options,
       serverContext: getServerContext(),
     })
-    const activationString = stringForTemplate(getTokenRegistry(zoneStore), this.activationTemplate)
-    controller.enqueue(activationString)
+    controller.enqueue(renderWithStore(zoneStore, this.activationTemplate))
 
     if (this.options.stateManifest) {
       streamState(zoneStore, this.options.stateManifest, controller)
@@ -110,13 +97,6 @@ export class Zone {
 
     return zoneStore.initialized
   }
-}
-
-export interface ZoneOptions {
-  stateManifest?: StateManifest
-  activationScripts?: ReadonlyArray<string>
-  store: State<Store>
-  mountPoint: string
 }
 
 function streamUpdates(

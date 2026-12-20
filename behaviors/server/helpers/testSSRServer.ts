@@ -66,6 +66,7 @@ export interface SsrAppOptions {
 
 export interface StreamingSsrAppOptions {
   view: string
+  contentSecurityPolicy?: string
 }
 
 export class TestSSRServer {
@@ -199,6 +200,9 @@ class StreamingRenderer implements ServerSideRenderer {
     res.writeHead(200, {
       "Content-Type": "text/html",
       "Transfer-Encoding": "chunked",
+      ...(this.contentOptions.contentSecurityPolicy && {
+        "Content-Security-Policy": this.contentOptions.contentSecurityPolicy,
+      }),
     })
 
     for await (const chunk of ssrParts.stream) {

@@ -206,6 +206,43 @@ export default behavior("ssr with streaming data", [
     }),
 
   example(ssrTestAppContext())
+    .description("streaming zones with a content security policy that blocks inline scripts")
+    .script({
+      suppose: [
+        fact("the app is loaded in the browser", async (context) => {
+          context.server.setStreamingSSRApp({
+            view: "./behaviors/server/fixtures/ssrApp/streamingZones/server.ts",
+            contentSecurityPolicy: "script-src 'self'",
+          })
+          await context.browser.loadApp()
+        }),
+      ],
+      observe: [
+        effect("each zone shows its streamed state", async (context) => {
+          await expect(
+            context.browser.display.selectAll("[data-zone] h3").texts(),
+            resolvesTo(["The count is 17", "The count is 21", "Oops there was an error!"]),
+          )
+        }),
+      ],
+    })
+    .andThen({
+      perform: [
+        step("click the button in the first zone", async (context) => {
+          await context.browser.display.select(`[data-zone="one"] button`).click()
+        }),
+      ],
+      observe: [
+        effect("only the count in the first zone updates", async (context) => {
+          await expect(
+            context.browser.display.selectAll("[data-zone] h3").texts(),
+            resolvesTo(["The count is 18", "The count is 21", "Oops there was an error!"]),
+          )
+        }),
+      ],
+    }),
+
+  example(ssrTestAppContext())
     .description("streaming a zone that contains a shadow root host")
     .script({
       suppose: [

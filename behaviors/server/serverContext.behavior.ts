@@ -133,21 +133,20 @@ export default behavior("server context", [
     .script({
       suppose: [
         fact("there is a stream renderer with a zone that has an activation script", (context) => {
-          const pageZone = zone((root) => root.p((el) => el.children.textNode("In the zone!")), {
-            store: container({ initialValue: createStore() }),
-            mountPoint: "#zone",
-            activationScripts: ["/src/activateZone.ts"],
+          const zoneStore = container({ initialValue: createStore() })
+          const pageZone = zone(zoneStore, (root) => {
+            root.p((el) => el.children.textNode("In the zone!"))
           })
 
           context.createStreamRenderer(
             (root) => {
               root.html((el) => {
                 el.children.body((el) => {
-                  el.children.div((el) => el.config.id("zone"))
+                  el.children.div((el) => el.children.subview(pageZone))
                 })
               })
             },
-            { zones: [pageZone] },
+            { zones: [{ store: zoneStore, activationScripts: ["/src/activateZone.ts"] }] },
           )
         }),
         fact("the server context is set with the manifest from a client build", (context) => {

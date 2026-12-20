@@ -2,6 +2,7 @@ import { behavior, effect, example, fact, step } from "best-behavior"
 import { ssrTestAppContext } from "./helpers/testSSRServer"
 import { equalTo, expect, is, resolvesTo, stringContaining } from "great-expectations"
 import { UNTRUSTED_TEXT } from "./fixtures/ssrApp/streamingUntrustedText/state"
+import { UNTRUSTED_TEXT as UNTRUSTED_ZONE_TEXT } from "./fixtures/ssrApp/streamingZoneWithUntrustedText/state"
 
 export default behavior("ssr with streaming data", [
   example(ssrTestAppContext())
@@ -263,6 +264,32 @@ export default behavior("ssr with streaming data", [
             () => (window as any).__untrustedScriptRan === true,
           )
           expect(scriptRan, is(equalTo(false)))
+        }),
+      ],
+    }),
+
+  example(ssrTestAppContext())
+    .description("streaming a zone with text that tries to run a script")
+    .script({
+      suppose: [
+        fact("the app is loaded in the browser", async (context) => {
+          context.server.setStreamingSSRApp({
+            view: "./behaviors/server/fixtures/ssrApp/streamingZoneWithUntrustedText/server.ts",
+          })
+          await context.browser.loadApp()
+        }),
+      ],
+      observe: [
+        effect("the script in the text does not run", async (context) => {
+          const scriptRan = await context.browser.browser.page.evaluate(
+            () => (window as any).__untrustedScriptRan === true,
+          )
+          expect(scriptRan, is(equalTo(false)))
+        }),
+        effect("the text is displayed as it was written", async (context) => {
+          const message = context.browser.display.select("[data-message]")
+          await expect(message.text(), resolvesTo(UNTRUSTED_ZONE_TEXT))
+          await expect(message.attribute("title"), resolvesTo(UNTRUSTED_ZONE_TEXT))
         }),
       ],
     }),

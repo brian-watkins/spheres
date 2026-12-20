@@ -90,9 +90,10 @@ export class Zone {
 
   useStream(registry: TokenRegistry, controller: ReadableStreamDefaultController): Promise<void> {
     const zoneStore: Store = this.options.store[getStateHandler](registry).getValue()
-    const initialHtml = this.buildHTMLString(zoneStore)
+    const mountPoint = serializeForScript(this.options.mountPoint)
+    const initialHtml = serializeForScript(this.buildHTMLString(zoneStore))
 
-    const mountScript = `<script>document.querySelector("${this.options.mountPoint}").setHTMLUnsafe('${initialHtml}');</script>`
+    const mountScript = `<script>document.querySelector(${mountPoint}).setHTMLUnsafe(${initialHtml});</script>`
 
     controller.enqueue(mountScript)
 
